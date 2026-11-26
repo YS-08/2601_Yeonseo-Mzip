@@ -459,11 +459,11 @@ const REFERENCES = [
 
 /* ------------------------------------------------------------------
  * ZIP — 앱 로직
- * 1) AI 자유 검색 (ChatGPT 연결 / 키가 없으면 데모 모드)
+ * 1) AI 자유 검색 (서버가 AI를 대신 호출 / 연결이 안 되면 데모 모드)
  * 2) 카테고리 분류  3) 저장(내 파일집)  4) 끌어서 저장
  *
  * [AI 검색 흐름]
- *  검색 문장 → ChatGPT가 의도 해석(분야·무드·키워드) → 카탈로그에서 관련 레퍼런스 선택
+ *  검색 문장 → AI가 의도 해석(분야·무드·키워드) → 카탈로그에서 관련 레퍼런스 선택
  *  + 카탈로그에 없는 방향은 "AI 제안" 레퍼런스(더미)로 생성 → 화면에 표시
  * 실제 서비스에서는 ReferenceProvider.search 안의 호출을 서버(API)로 교체하면 된다.
  * ------------------------------------------------------------------ */
@@ -472,16 +472,11 @@ const REFERENCES = [
 
   const STORAGE_KEY = 'zip.saved.v2';
   const OLD_STORAGE_KEY = 'zip.saved.v1';
-  const AI_STORAGE_KEY = 'zip.ai.v1';
   const ALL = '전체';
-  const AI_CONFIG = {
-    endpoint: 'https://api.openai.com/v1/chat/completions',
-    modelsEndpoint: 'https://api.openai.com/v1/models',
-    defaultModel: 'gpt-4o-mini',
-    timeoutMs: 90000
-  };
-  // 로컬 서버(server.js)가 있으면 그쪽으로 호출한다. 파일(file://)로 열었을 때는 localhost:3000 을 찾아본다.
-  const API_BASE = /^https?:$/.test(location.protocol) ? '' : 'http://localhost:3000';
+  const AI_CONFIG = { timeoutMs: 90000 };
+  // AI 호출은 항상 서버(/api/chat)가 대신한다. API 키는 서버 .env 에만 있고 브라우저에는 오지 않는다.
+  // 다른 주소의 서버를 쓰려면 이 파일을 불러오기 전에 window.ZIP_API_BASE = 'https://...' 로 지정한다.
+  const API_BASE = (typeof window.ZIP_API_BASE === 'string' ? window.ZIP_API_BASE.replace(/\/$/, '') : (/^https?:$/.test(location.protocol) ? '' : 'http://localhost:3000'));
   const EXAMPLES = [
     '비 오는 날 어울리는 조용한 카페 로고',
     '20대 여성 타깃의 컬러풀한 뷰티 앱 화면',
@@ -498,7 +493,6 @@ const REFERENCES = [
   const state = {
     view: 'explore', query: '', category: ALL, saved: [], openId: null, lastFocus: null,
     aiResult: null, aiLoading: false, reasons: {},
-    ai: { key: '', model: AI_CONFIG.defaultModel, remember: true },
     backend: { available: false, configured: false, model: '' }
   };
   let searchSeq = 0;
@@ -673,31 +667,7 @@ const REFERENCES = [
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ids: state.saved, items: items }));
     } catch (e) { /* 메모리에만 유지 */ }
   }
-  const storageOk = (() => { try { localStorage.setItem('zip.probe', '1'); localStorage.removeItem('zip.probe'); return true; } catch (e) { return false; } })();
-  function loadAiSettings() {
-    try {
-      const o = JSON.parse(localStorage.getItem(AI_STORAGE_KEY) || 'null');
-      if (o && typeof o === 'object') {
-        state.ai.key = typeof o.key === 'string' ? o.key : '';
-        state.ai.model = typeof o.model === 'string' && o.model ? o.model : AI_CONFIG.defaultModel;
-        state.ai.remember = o.remember !== false;
-      }
-    } catch (e) { /* 무시 */ }
-  }
-  function persistAiSettings() {
-    if (!storageOk) return false;
-    try {
-      localStorage.setItem(AI_STORAGE_KEY, JSON.stringify({ key: state.ai.remember ? state.ai.key : '', model: state.ai.model, remember: state.ai.remember }));
-      return true;
-    } catch (e) { return false; }
-  }
-  function cleanKey(k) {
-    const c = String(k || '').replace(/\s+/g, '');
-    if (c && !/^[\x21-\x7E]+$/.test(c)) { const e = new Error('KEY_CHARS'); e.code = 'KEY_CHARS'; throw e; }
-    return c;
-  }
-
-  /* ---------- ChatGPT 검색 ---------- */
+  /* ---------- AI 검색 (서버 경유) ---------- */
   function buildSystemPrompt() {
     const catalog = REFERENCES.map(r => r.id + ' | ' + r.title + ' | ' + r.category + ' | ' + r.tags.join(',')).join('\n');
     return [
@@ -737,23 +707,19 @@ const REFERENCES = [
     }
   }
 
-  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : (state.ai.key ? 'direct' : 'none'));
-  const modelInUse = mode => (mode === 'server' ? (state.backend.model || 'server') : state.ai.model);
+  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : 'none');
+  const modelInUse = () => state.backend.model || 'server';
 
   function describeError(err) {
     const m = err && err.message ? ' (' + clip(err.message, 140) + ')' : '';
-    if (err && err.name === 'AbortError') return '응답이 너무 오래 걸려 중단했어요. 더 빠른 모델(예: gpt-4o-mini)로 바꿔 보세요.';
-    if (err && err.code === 'KEY_CHARS') return 'API 키에 올바르지 않은 문자가 들어 있어요. 키를 다시 복사해 붙여넣어 주세요.';
+    if (err && err.name === 'AbortError') return '응답이 너무 오래 걸려 중단했어요. 잠시 후 다시 시도해 주세요.';
     if (err && err.empty) return 'AI가 쓸 수 있는 결과를 돌려주지 않았어요. 다시 시도해 주세요.';
-    if (err && err.status === 401) return 'API 키가 올바르지 않거나 만료됐어요' + m + '.';
-    if (err && err.status === 403) return 'API 접근이 거부됐어요. 프로젝트 권한이나 사용 지역을 확인해 주세요' + m + '.';
-    if (err && err.status === 404) return '모델을 찾을 수 없어요. 설정에서 모델 이름을 확인해 주세요' + m + '.';
-    if (err && err.status === 429) return '사용 한도 초과 또는 결제(크레딧) 문제예요' + m + '.';
-    if (err && err.status) return '서버 오류 ' + err.status + m + '.';
+    if (err && (err.status === 401 || err.status === 403)) return '서버의 AI 인증 설정에 문제가 있어요. 서비스 관리자에게 알려 주세요' + m + '.';
+    if (err && err.status === 404) return 'AI 서버 주소 또는 모델 설정을 찾을 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
+    if (err && err.status === 429) return 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요' + m + '.';
+    if (err && err.status) return 'AI 서버 오류 ' + err.status + m + '.';
     if (err instanceof SyntaxError) return 'AI 응답 형식이 올바르지 않았어요. 다시 시도해 주세요.';
-    return state.backend.available
-      ? '로컬 서버 요청이 실패했어요.'
-      : '브라우저에서 OpenAI로 직접 연결하지 못했어요. 브라우저 보안(CORS)·네트워크·미리보기 화면 제한 때문일 수 있어요. 터미널에서 node server.js 로 실행한 뒤 http://localhost:3000 으로 열면 해결돼요.';
+    return 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지(node server.js) 확인해 주세요.';
   }
 
   async function httpError(res) {
@@ -762,24 +728,12 @@ const REFERENCES = [
     const err = new Error(typeof msg === 'string' ? msg : ''); err.status = res.status; return err;
   }
 
-  // 서버 경유(server) 또는 브라우저 직접(direct)으로 Chat Completions 호출
-  async function callChat(messages, mode, timeoutMs) {
+  // 서버(/api/chat)를 통해 AI 호출. 키와 모델은 서버가 정한다.
+  async function callChat(messages, timeoutMs) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs || AI_CONFIG.timeoutMs);
     try {
-      let res;
-      if (mode === 'server') {
-        res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
-      } else {
-        const key = cleanKey(state.ai.key);
-        const send = jsonMode => fetch(AI_CONFIG.endpoint, {
-          method: 'POST', signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-          body: JSON.stringify(Object.assign({ model: state.ai.model, messages: messages }, jsonMode ? { response_format: { type: 'json_object' } } : {}))
-        });
-        res = await send(true);
-        if (res.status === 400) { const t = await res.clone().text(); if (/response_format|json_object|json mode/i.test(t)) res = await send(false); }
-      }
+      const res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
       if (!res.ok) throw await httpError(res);
       const data = await res.json();
       const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
@@ -788,14 +742,15 @@ const REFERENCES = [
     } finally { clearTimeout(timer); }
   }
 
-  async function searchWithChatGPT(q, mode) {
-    const text = await callChat([{ role: 'system', content: buildSystemPrompt() }, { role: 'user', content: q }], mode);
-    const result = normalizeAi(parseJson(text), q, 'chatgpt', '');
+  async function searchWithAI(q) {
+    const text = await callChat([{ role: 'system', content: buildSystemPrompt() }, { role: 'user', content: q }]);
+    const result = normalizeAi(parseJson(text), q, 'ai', '');
     if (!result.items.length) { const e = new Error('no-items'); e.empty = true; throw e; }
-    result.via = mode; result.model = modelInUse(mode);
+    result.model = modelInUse();
     return result;
   }
 
+  // 서버 상태 확인 (앱이 시작될 때, 검색할 때, 상태 패널을 열 때 자동으로 실행)
   async function detectBackend() {
     try {
       const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 1500);
@@ -808,26 +763,18 @@ const REFERENCES = [
 
   // 실제로 한 번 호출해 보는 연결 테스트
   async function testConnection() {
-    const mode = chatMode();
-    if (mode === 'none') return { ok: false, msg: 'API 키를 입력하거나 로컬 서버(.env)에 키를 설정해 주세요.' };
-    const started = Date.now(); let extra = '';
+    await detectBackend();
+    if (chatMode() === 'none') {
+      return { ok: false, msg: state.backend.available
+        ? 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자에게 알려 주세요.'
+        : 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.' };
+    }
+    const started = Date.now();
     try {
-      if (mode === 'direct') {
-        const res = await fetch(AI_CONFIG.modelsEndpoint, { headers: { 'Authorization': 'Bearer ' + cleanKey(state.ai.key) } });
-        if (!res.ok) throw await httpError(res);
-        const list = (((await res.json()).data) || []).map(x => x.id)
-          .filter(id => /^(gpt-|o\d|chatgpt-)/.test(id) && !/(audio|realtime|transcribe|tts|image|embedding|search|instruct|moderation|codex|whisper|dall)/.test(id)).sort();
-        $('#modelList').innerHTML = list.map(id => '<option value="' + esc(id) + '"></option>').join('');
-        if (list.length && list.indexOf(state.ai.model) === -1) {
-          const pick = ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'gpt-5-mini'].filter(id => list.indexOf(id) !== -1)[0] || list[0];
-          extra = ' (선택한 모델 ' + state.ai.model + '을(를) 쓸 수 없어 ' + pick + '(으)로 바꿨어요)';
-          state.ai.model = pick; $('#apiModel').value = pick; persistAiSettings();
-        }
-      }
-      const text = await callChat([{ role: 'user', content: '다음 JSON 객체만 출력해: {"ok": true}' }], mode, 45000);
+      const text = await callChat([{ role: 'user', content: '다음 JSON 객체만 출력해: {"ok": true}' }], 45000);
       const j = parseJson(text);
       if (!j || j.ok !== true) throw new SyntaxError('unexpected');
-      return { ok: true, msg: '연결 성공 · ' + modelInUse(mode) + ' · ' + ((Date.now() - started) / 1000).toFixed(1) + '초 · ' + (mode === 'server' ? '로컬 서버 경유' : '브라우저 직접 연결') + extra };
+      return { ok: true, msg: '연결 성공 · ' + modelInUse() + ' · ' + ((Date.now() - started) / 1000).toFixed(1) + '초' };
     } catch (err) { return { ok: false, msg: describeError(err) }; }
   }
 
@@ -850,7 +797,7 @@ const REFERENCES = [
     };
   }
 
-  /* ---------- 데모 모드 (API 키가 없거나 연결이 실패했을 때) ---------- */
+  /* ---------- 데모 모드 (AI 서버에 연결되지 않았거나 실패했을 때) ---------- */
   const LEXICON = [
     [['브랜드', '브랜딩', '로고', '아이덴티티', 'ci', 'bi'], { cats: ['브랜딩'] }],
     [['포스터', '전시', '공연', '콘서트', '영화', '캠페인', '전단'], { cats: ['포스터'] }],
@@ -935,7 +882,7 @@ const REFERENCES = [
     }
     return {
       mode: 'demo',
-      note: reason === 'error' ? 'ChatGPT 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
+      note: reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
       noteKind: reason === 'error' ? 'error' : 'warn',
       categories: cats, tags: tags.slice(0, 5), keywords: keywords,
       summary: '‘' + clip(q, 30) + '’ 검색을 ' + (cats.length ? cats.join('·') : '모든 분야') + ', ' + (tags.length ? tags.join('·') : '무드 미지정') + ' 기준으로 해석했어요.',
@@ -946,9 +893,9 @@ const REFERENCES = [
   /* ---------- 레퍼런스 공급자 (API 교체 지점) ---------- */
   const ReferenceProvider = {
     async search(q) {
-      const mode = chatMode();
-      if (mode === 'none') return demoSearch(q, 'nokey');
-      try { return await searchWithChatGPT(q, mode); }
+      if (chatMode() === 'none') await detectBackend(); // 서버가 늦게 켜졌을 수 있어 한 번 더 확인
+      if (chatMode() === 'none') return demoSearch(q, 'offline');
+      try { return await searchWithAI(q); }
       catch (err) { return demoSearch(q, 'error', describeError(err)); }
     },
     similar(base, limit) {
@@ -989,18 +936,17 @@ const REFERENCES = [
     $('#dockCount').textContent = state.saved.length;
   }
   function renderAiStatus() {
-    const mode = chatMode();
-    $('#settingsBtn').classList.toggle('is-on', mode !== 'none');
-    $('#settingsLabel').textContent = mode === 'server' ? 'AI 연결됨 · 서버' : (mode === 'direct' ? 'ChatGPT 연결됨' : 'AI 설정');
+    const on = chatMode() === 'server';
+    $('#settingsBtn').classList.toggle('is-on', on);
+    $('#settingsLabel').textContent = on ? 'AI 연결됨' : 'AI 연결 안 됨';
   }
   function renderSettingsMode() {
     const b = state.backend;
     let msg;
-    if (b.available && b.configured) msg = '로컬 서버에 연결돼 있어요. 서버의 API 키(모델: ' + b.model + ')를 쓰기 때문에 아래 키 입력은 필요 없어요.';
-    else if (b.available) msg = '로컬 서버는 켜져 있지만 .env 파일에 OPENAI_API_KEY가 없어요. 서버에 키를 넣거나, 아래에 키를 입력해 직접 연결하세요.';
-    else msg = '로컬 서버가 감지되지 않아 브라우저에서 OpenAI로 직접 연결해요. 직접 연결은 브라우저 보안 정책에 막힐 수 있어서, 안정적으로 쓰려면 터미널에서 node server.js 로 실행하는 것을 권장해요.';
+    if (b.available && b.configured) msg = '서버를 통해 AI가 자동으로 연결돼 있어요 (모델: ' + b.model + '). 따로 설정할 것은 없어요.';
+    else if (b.available) msg = 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자가 서버 .env 에 키를 넣어야 해요. 그동안은 데모 모드로 동작해요.';
+    else msg = 'AI 서버에 연결하지 못했어요. 서버가 켜져 있으면 자동으로 다시 연결돼요. 그동안은 데모 모드로 동작해요.';
     $('#settingsMode').textContent = msg;
-    $('#storageNote').hidden = storageOk;
   }
   function setSettingsStatus(msg, kind) {
     const el = $('#settingsStatus');
@@ -1019,11 +965,11 @@ const REFERENCES = [
     const r = state.aiResult;
     const group = (label, list) => list.length ? '<div class="ai-box__group"><span>' + label + '</span>' + list.map(x => '<em>' + esc(x) + '</em>').join('') + '</div>' : '';
     box.innerHTML =
-      '<div class="ai-box__head"><strong>AI 해석</strong><span class="pill' + (r.mode === 'chatgpt' ? ' pill--on' : '') + '">' +
-        (r.mode === 'chatgpt' ? 'ChatGPT · ' + esc(r.model || state.ai.model) + (r.via === 'server' ? ' · 서버' : '') : '데모 모드') + '</span></div>' +
+      '<div class="ai-box__head"><strong>AI 해석</strong><span class="pill' + (r.mode === 'ai' ? ' pill--on' : '') + '">' +
+        (r.mode === 'ai' ? 'AI · ' + esc(r.model || 'server') : '데모 모드') + '</span></div>' +
       '<p class="ai-box__summary">' + esc(r.summary) + '</p>' +
       '<div class="ai-box__groups">' + group('분야', r.categories) + group('무드', r.tags) + group('키워드', r.keywords) + '</div>' +
-      (r.note ? '<p class="ai-box__note ai-box__note--' + (r.noteKind || 'warn') + '">' + esc(r.note) + ' <button type="button" class="linkbtn" data-open-settings>연결 설정 열기</button></p>' : '');
+      (r.note ? '<p class="ai-box__note ai-box__note--' + (r.noteKind || 'warn') + '">' + esc(r.note) + ' <button type="button" class="linkbtn" data-open-settings>연결 상태 보기</button></p>' : '');
   }
 
   function currentItems() {
@@ -1182,20 +1128,12 @@ const REFERENCES = [
   /* ---------- AI 설정 ---------- */
   function openSettings() {
     state.lastFocus = document.activeElement;
-    $('#apiKey').value = state.ai.key;
-    $('#apiModel').value = state.ai.model;
-    $('#apiRemember').checked = state.ai.remember;
     setSettingsStatus('');
     renderSettingsMode();
     $('#settings').hidden = false;
     lockScroll();
-    $('#apiKey').focus();
+    $('#apiTest').focus();
     detectBackend().then(renderSettingsMode);
-  }
-  function readSettingsInput() {
-    state.ai.key = cleanKey($('#apiKey').value);
-    state.ai.model = $('#apiModel').value.trim() || AI_CONFIG.defaultModel;
-    state.ai.remember = $('#apiRemember').checked;
   }
   function closeSettings() {
     if ($('#settings').hidden) return;
@@ -1281,28 +1219,11 @@ const REFERENCES = [
     // AI 설정
     $('#settingsBtn').addEventListener('click', openSettings);
     $('#settings').addEventListener('click', e => { if (e.target.closest('[data-close-settings]')) closeSettings(); });
-    $('#settingsForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      try { readSettingsInput(); } catch (err) { setSettingsStatus(describeError(err), 'error'); return; }
-      const stored = persistAiSettings();
-      renderAiStatus();
-      const where = !state.ai.key ? '' : (!state.ai.remember ? '저장했어요 · 새로고침하면 사라져요. ' : (stored ? '저장했어요 · 이 브라우저에 보관돼요. ' : '저장했어요 · 이 환경은 브라우저 저장이 막혀 있어 새로고침하면 사라져요. '));
-      setSettingsStatus(where + '연결을 확인하는 중이에요…');
-      const r = await testConnection();
-      setSettingsStatus(where + r.msg, r.ok ? 'ok' : 'error');
-      renderAiStatus();
-    });
     $('#apiTest').addEventListener('click', async () => {
-      try { readSettingsInput(); } catch (err) { setSettingsStatus(describeError(err), 'error'); return; }
-      renderAiStatus();
       setSettingsStatus('연결을 확인하는 중이에요…');
       const r = await testConnection();
+      renderSettingsMode(); renderAiStatus();
       setSettingsStatus(r.msg, r.ok ? 'ok' : 'error');
-    });
-    $('#apiClear').addEventListener('click', () => {
-      state.ai.key = ''; $('#apiKey').value = '';
-      persistAiSettings(); renderAiStatus();
-      setSettingsStatus('API 키를 지웠어요.');
     });
     $('#aiBox').addEventListener('click', e => { if (e.target.closest('[data-open-settings]')) openSettings(); });
 
@@ -1310,7 +1231,6 @@ const REFERENCES = [
   }
 
   /* ---------- 시작 ---------- */
-  loadAiSettings();
   state.saved = loadSaved();
   renderExamples();
   renderChips();

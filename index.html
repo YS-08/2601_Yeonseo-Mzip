@@ -16,7 +16,7 @@
         <button class="tab" role="tab" aria-selected="false" data-view="saved">내 파일집<span class="count" id="savedCount">0</span></button>
       </nav>
       <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog">
-        <span class="dot" aria-hidden="true"></span><span id="settingsLabel">AI 설정</span>
+        <span class="dot" aria-hidden="true"></span><span id="settingsLabel">AI 연결 확인 중</span>
       </button>
     </div>
   </header>
@@ -98,26 +98,14 @@
     <div class="modal__backdrop" data-close-settings></div>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <button class="file__close" type="button" data-close-settings aria-label="닫기">×</button>
-      <h2 id="settingsTitle">ChatGPT 연결</h2>
+      <h2 id="settingsTitle">AI 연결 상태</h2>
       <p class="panel__mode" id="settingsMode"></p>
-      <form id="settingsForm">
-        <label class="field">OpenAI API 키
-          <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
-        </label>
-        <label class="field">모델
-          <input id="apiModel" type="text" list="modelList" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
-          <datalist id="modelList"></datalist>
-        </label>
-        <label class="check"><input type="checkbox" id="apiRemember" checked> 이 브라우저에 키 저장</label>
-        <p class="panel__warn" id="storageNote" hidden>이 화면에서는 브라우저 저장이 막혀 있어요. 미리보기가 아닌 일반 브라우저(Chrome, Safari 등)에서 파일을 열면 저장돼요.</p>
-        <p class="panel__warn">프로토타입용 연결이에요. 키가 이 브라우저에 저장되므로 공용 기기에서는 저장하지 마세요. 실제 서비스에서는 서버(.env)에 키를 두는 방식이 안전해요.</p>
-        <p class="panel__status" id="settingsStatus" role="status" aria-live="polite"></p>
-        <div class="panel__actions">
-          <button class="btn btn--ghost btn--sm" type="button" id="apiClear">키 지우기</button>
-          <button class="btn btn--ghost btn--sm" type="button" id="apiTest">연결 테스트</button>
-          <button class="btn btn--sm" type="submit">저장</button>
-        </div>
-      </form>
+      <p class="panel__warn">AI는 서비스 서버가 대신 호출해요. API 키는 서버(.env)에만 있고, 사용자가 입력하거나 이 브라우저에 저장되지 않아요.</p>
+      <p class="panel__status" id="settingsStatus" role="status" aria-live="polite"></p>
+      <div class="panel__actions">
+        <button class="btn btn--ghost btn--sm" type="button" id="apiTest">연결 다시 확인</button>
+        <button class="btn btn--sm" type="button" data-close-settings>닫기</button>
+      </div>
     </section>
   </div>
 

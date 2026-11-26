@@ -33,11 +33,28 @@ const MIME = {
   '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8'
 };
 const BLOCKED = ['server.js', 'package.json'];
+// 배포 주소에서 다른 도메인의 화면이 이 서버를 부를 때만 필요 (쉼표로 여러 개): ALLOWED_ORIGINS=https://zip.example.com
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(function (s) { return s.trim().replace(/\/+$/, ''); }).filter(Boolean);
+// 남용 방지: 같은 접속자가 1분에 보낼 수 있는 AI 요청 수
+const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN) || 20;
+const hits = new Map();
+setInterval(function () { const now = Date.now(); hits.forEach(function (arr, ip) { const keep = arr.filter(function (t) { return now - t < 60000; }); if (keep.length) hits.set(ip, keep); else hits.delete(ip); }); }, 60000).unref();
+function rateLimited(req) {
+  const fwd = process.env.TRUST_PROXY === '1' ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+  const ip = fwd || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const arr = (hits.get(ip) || []).filter(function (t) { return now - t < 60000; });
+  arr.push(now); hits.set(ip, arr);
+  return arr.length > RATE_LIMIT;
+}
 
 function cors(req) {
   const o = req.headers.origin;
   if (!o) return {};
-  const ok = o === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o); // file:// 과 로컬 주소만 허용
+  let same = false;
+  try { same = new URL(o).host === req.headers.host; } catch (e) { /* 무시 */ }
+  // 허용: 이 서버가 직접 제공한 화면(같은 주소), file://, 로컬 주소, ALLOWED_ORIGINS
+  const ok = same || o === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) || ALLOWED_ORIGINS.indexOf(o) !== -1;
   return ok ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } : null;
 }
 function sendJson(req, res, status, obj) {
@@ -75,6 +92,7 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/chat' && req.method === 'POST') {
+    if (rateLimited(req)) return sendJson(req, res, 429, { error: { message: '요청이 너무 많아요. 잠시 후 다시 시도해 주세요' } });
     if (!process.env.OPENAI_API_KEY) return sendJson(req, res, 500, { error: { message: '서버에 OPENAI_API_KEY가 없어요. .env 파일을 확인해 주세요' } });
     let payload;
     try { payload = JSON.parse(await readBody(req, 300 * 1024)); } catch (e) { return sendJson(req, res, 400, { error: { message: '요청 형식이 올바르지 않아요' } }); }
