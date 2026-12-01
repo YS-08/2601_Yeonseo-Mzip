@@ -1,466 +1,426 @@
+/* 레퍼런스 카탈로그 — 실제 공개 작업만 담는다.
+ * 이미지는 복제·저장하지 않고 원본 플랫폼의 공개 썸네일을 그대로 불러오며(image),
+ * 모든 항목은 작가(author)·플랫폼(platform)·원본 주소(url)·라이선스(license)를 함께 가진다.
+ * 썸네일은 각 플랫폼 홈 피드와 같은 대표 이미지(og:image)다. 세부 이미지는 상세 화면에서 서버(/api/ref)가 원본에서 읽어 온다.
+ * 라이선스는 노트폴리오 작업 데이터로 확인했다. 썸네일을 불러오지 못하면 화면이 대체 카드를 보여준다. (수집일 2026-11-30) */
 const REFERENCES = [
   {
-    "id": "brand-01",
-    "title": "Soft Orbit 아이덴티티",
+    "id": "nf-140589",
+    "title": "호텔 브랜딩 프로젝트",
     "category": "브랜딩",
+    "author": "kkangseb",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/kkangseb/140589",
+    "authorUrl": "https://notefolio.net/kkangseb",
+    "date": "2019.06.01",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "미니멀",
-      "모던",
-      "심플"
+      "브랜딩",
+      "호텔",
+      "아이덴티티"
     ],
-    "desc": "둥근 도형 하나로 완성한 간결한 로고 시스템. 따뜻한 배경에 주황 포인트.",
-    "image": "./images/brand-01.svg",
-    "colors": [
-      "#F4EDE4",
-      "#E4572E",
-      "#22313F"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "호텔 브랜드의 로고와 아이덴티티를 여러 적용물로 펼쳐 보인 브랜딩 프로젝트.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/082cfad9-c92c-4cd3-b724-00cb70386168/covers/140589_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "brand-02",
-    "title": "Moss Studio 로고 시스템",
+    "id": "nf-110218",
+    "title": "모닝글로리 리브랜딩 프로젝트 (2018, Concept)",
     "category": "브랜딩",
+    "author": "KWONHYEONGGI",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/kwonhyeonggi/110218",
+    "authorUrl": "https://notefolio.net/kwonhyeonggi",
+    "date": "2018.07.08",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "자연",
-      "차분",
-      "따뜻한"
+      "브랜딩",
+      "픽토그램",
+      "리브랜딩"
     ],
-    "desc": "이끼색 계열로 묶은 라이프스타일 스튜디오 브랜드.",
-    "image": "./images/brand-02.svg",
-    "colors": [
-      "#E9EDDF",
-      "#5B7B4A",
-      "#2B3A24"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "문구 브랜드를 다시 해석한 개인 컨셉 작업. 작가가 공식 프로젝트가 아닌 포트폴리오용이라고 밝혔다.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/3770500d-ab3e-4507-9495-ff3c94b91183/covers/110218_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "brand-03",
-    "title": "Night Market 브랜드",
+    "id": "nf-208240",
+    "title": "[브랜딩] 출판사 브랜드 작업",
     "category": "브랜딩",
+    "author": "정민혁",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/m_8ch/208240",
+    "authorUrl": "https://notefolio.net/m_8ch",
+    "date": "2020.11.24",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "대담한",
-      "힙",
-      "팝"
+      "브랜딩",
+      "출판사",
+      "로고"
     ],
-    "desc": "어두운 배경에 선명한 핑크와 옐로로 밤 시장의 에너지를 표현.",
-    "image": "./images/brand-03.svg",
-    "colors": [
-      "#1E1B3A",
-      "#FF6B9A",
-      "#FFD166"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "출판사를 위한 로고와 브랜드 디자인 작업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/d11f1593-1920-4c66-8467-07c44244ad7d/covers/208240_t2.gif.small?t=crop&q=60&f=webp&e=135x0&s=1096x1096",
+    "colors": []
   },
   {
-    "id": "brand-04",
-    "title": "Pale Blue 헬스케어",
+    "id": "be-181601357",
+    "title": "BEYOND COFFEE Brand Identity",
     "category": "브랜딩",
+    "author": "Lena Soloviova",
+    "platform": "Behance",
+    "url": "https://www.behance.net/gallery/181601357/BEYOND-COFFEE-Brand-Identity-Coffee-Shop",
+    "authorUrl": "",
+    "date": "",
+    "license": "별도 라이선스 표기 없음 · 저작권은 원작자에게 있음",
     "tags": [
-      "차가운",
-      "미니멀",
-      "신뢰"
+      "브랜딩",
+      "카페",
+      "로고"
     ],
-    "desc": "차분한 블루 톤으로 신뢰감을 주는 헬스케어 아이덴티티.",
-    "image": "./images/brand-04.svg",
-    "colors": [
-      "#EAF2F8",
-      "#3C78B4",
-      "#1C3552"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "커피숍을 위한 로고타입과 브랜드 에셋 디자인.",
+    "image": "https://mir-s3-cdn-cf.behance.net/project_modules/1400/99fa56181601357.6526568275e05.png",
+    "colors": []
   },
   {
-    "id": "poster-01",
-    "title": "Sunset Jazz 포스터",
+    "id": "nf-165129",
+    "title": "언내추럴 Poster Design",
     "category": "포스터",
+    "author": "DARO",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/daro/165129",
+    "authorUrl": "https://notefolio.net/daro",
+    "date": "2019.12.31",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "레트로",
-      "따뜻한",
-      "대담한"
+      "포스터",
+      "편집디자인",
+      "드라마"
     ],
-    "desc": "큰 원과 가로 띠로 만든 재즈 공연 포스터.",
-    "image": "./images/poster-01.svg",
-    "colors": [
-      "#F7D9A8",
-      "#D1495B",
-      "#30638E"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "인물 사진 없이 드라마의 정서를 표현해 보려는 포스터 실험. 레몬을 보라색으로 바꿔 씁쓸함을 표현했다.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/960f4df5-3248-469a-ae8e-5dc9ab641b36/covers/165129_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "poster-02",
-    "title": "Concrete Bloom 전시",
+    "id": "nf-204424",
+    "title": "2020 FILM POSTER PORTFOLIO",
     "category": "포스터",
+    "author": "soongraphic",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/soongraphic/204424",
+    "authorUrl": "https://notefolio.net/soongraphic",
+    "date": "2020.11.04",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "미니멀",
-      "모던",
-      "차가운"
+      "포스터",
+      "영화",
+      "편집디자인"
     ],
-    "desc": "회색 계열 면 구성으로 절제한 전시 포스터.",
-    "image": "./images/poster-02.svg",
-    "colors": [
-      "#E6E6E6",
-      "#222222",
-      "#9A9A9A"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "그동안 작업한 영화 포스터를 한 권의 작품집으로 정리한 포트폴리오.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/covers/204424_t2.gif.small?t=crop&q=60&f=webp&e=0x0&s=1500x1500",
+    "colors": []
   },
   {
-    "id": "poster-03",
-    "title": "Pop Season 캠페인",
-    "category": "포스터",
+    "id": "nf-366396",
+    "title": "2023 한글 타이포그래피 디자인 모음",
+    "category": "타이포",
+    "author": "김승현",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/ko.bo.kim_/366396",
+    "authorUrl": "https://notefolio.net/ko.bo.kim_",
+    "date": "2023.11.25",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "팝",
-      "컬러풀",
-      "대담한"
+      "타이포그래피",
+      "한글",
+      "레터링"
     ],
-    "desc": "원색 대비를 크게 쓴 시즌 캠페인 포스터.",
-    "image": "./images/poster-03.svg",
-    "colors": [
-      "#FFE066",
-      "#FF5D8F",
-      "#3A86FF"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "한 해 동안 그린 한글 레터링을 모은 작업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/e13b3553-297c-49d1-83c4-6f1280bb9b00/covers/RssJYRLDKxXA96R6.madA8qjZa8D88Rjw.Asset%201800.png.small?t=crop&q=60&f=webp&e=0x0&s=1500x1500",
+    "colors": []
   },
   {
-    "id": "poster-04",
-    "title": "Deep Forest 영화 포스터",
-    "category": "포스터",
+    "id": "nf-415139",
+    "title": "한글 타이포그래피 포스터 디자인",
+    "category": "타이포",
+    "author": "초겨울",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/chogyeoul/415139",
+    "authorUrl": "https://notefolio.net/chogyeoul",
+    "date": "2024.12.11",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "몽환",
+      "타이포그래피",
+      "한글",
+      "포스터"
+    ],
+    "desc": "한글 글자를 중심에 둔 타이포그래피 포스터.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/222e95e3-a2e2-4118-b4a0-11013e940862/covers/bPYtRSPFj2kMvQnh.6pck4LZbS4zh8JTF.work.png.small?t=crop&q=60&f=webp&e=0x4&s=2263x2263",
+    "colors": []
+  },
+  {
+    "id": "nf-310858",
+    "title": "설립체 서체제작",
+    "category": "타이포",
+    "author": "typeboi",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/heee__ouo/310858",
+    "authorUrl": "https://notefolio.net/heee__ouo",
+    "date": "2022.06.23",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "타이포그래피",
+      "서체",
+      "레트로"
+    ],
+    "desc": "레트로한 인상의 한글 서체를 직접 그려 만든 작업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/990e5d5e-205c-45fa-b73b-296db32e97cd/covers/kuGH2ggPAfY2X7Dj.%E1%84%89%E1%85%A5%E1%86%AF%E1%84%85%E1%85%B5%E1%86%B8%E1%84%8E%E1%85%A6_behance-02.png.small?t=crop&q=60&f=webp&e=309x0&s=2236x2236",
+    "colors": []
+  },
+  {
+    "id": "nf-337874",
+    "title": "테이블링 앱 UIUX 리뉴얼 디자인",
+    "category": "웹/UI",
+    "author": "김혜인",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/main0415/337874",
+    "authorUrl": "https://notefolio.net/main0415",
+    "date": "2023.02.26",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "UI/UX",
+      "앱",
+      "리뉴얼"
+    ],
+    "desc": "맛집 대기·예약 앱의 화면 구조와 UI를 다시 설계한 리뉴얼 제안.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/33ec3c0a-e02f-4cbd-ae9e-c45b2a2a2ac9/covers/8DPYuVH5XkrYmotC.Frame%204.png.small?t=crop&q=60&f=webp&e=214x214&s=1716x1716",
+    "colors": []
+  },
+  {
+    "id": "nf-300305",
+    "title": "마인드카페 모바일 앱 리디자인",
+    "category": "웹/UI",
+    "author": "RINA PARK",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/rinazoa/300305",
+    "authorUrl": "https://notefolio.net/rinazoa",
+    "date": "2022.04.22",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "UI/UX",
+      "앱",
+      "리디자인"
+    ],
+    "desc": "마음 건강 상담 앱을 다시 디자인한 모바일 UI/UX 작업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/976b9728-5890-4745-813c-31a6f88f0615/covers/300305_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
+  },
+  {
+    "id": "nf-409052",
+    "title": "컴포즈커피 앱 UI/UX 리디자인",
+    "category": "웹/UI",
+    "author": "엄덕군",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/ceo2849/409052",
+    "authorUrl": "https://notefolio.net/ceo2849",
+    "date": "2024.10.12",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "UI/UX",
+      "앱",
+      "카페"
+    ],
+    "desc": "커피 주문 앱의 모바일 화면을 다시 구성한 리디자인 작업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/8d5d826b-0fc1-42ee-9fdd-9de182b8a463/covers/Nz7GeHDMMshGykVU.9ffx5nEEQ3XbBps9.6.jpg.small?t=crop&q=60&f=webp&e=603x131&s=716x716",
+    "colors": []
+  },
+  {
+    "id": "nf-176643",
+    "title": "텃밭",
+    "category": "일러스트",
+    "author": "아트메이",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/artmay/176643",
+    "authorUrl": "https://notefolio.net/artmay",
+    "date": "2020.04.13",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "일러스트",
       "자연",
-      "감성"
+      "그림"
     ],
-    "desc": "짙은 초록과 옅은 세이지색으로 숲의 분위기를 표현.",
-    "image": "./images/poster-04.svg",
-    "colors": [
-      "#12372A",
-      "#ADBC9F",
-      "#F5EEDC"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "텃밭 풍경을 그린 일러스트레이션.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/00b5fd79-2c6a-4cfa-830a-d11c0824f938/covers/176643_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "ui-01",
-    "title": "Fold 대시보드",
-    "category": "웹/UI",
+    "id": "nf-233317",
+    "title": "화분 그리기",
+    "category": "일러스트",
+    "author": "씨유숨",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/seeyousoom/233317",
+    "authorUrl": "https://notefolio.net/seeyousoom",
+    "date": "2021.03.16",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "모던",
+      "일러스트",
+      "식물",
+      "손그림"
+    ],
+    "desc": "식물과 화분을 손그림 느낌으로 그린 일러스트.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/caa0dcb8-42e9-473f-a920-a8472f9790cd/covers/233317_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
+  },
+  {
+    "id": "nf-415236",
+    "title": "COMFLEX_CHICA",
+    "category": "일러스트",
+    "author": "COMFLEX",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/COMFLEX/415236",
+    "authorUrl": "https://notefolio.net/COMFLEX",
+    "date": "2024.12.12",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "일러스트",
+      "캐릭터",
+      "디지털 아트"
+    ],
+    "desc": "콤플렉스를 캐릭터로 그려 온 작가의 캐릭터 일러스트.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/3478875c-f638-413e-9b32-2149dd45becf/covers/ToEELBbYM84sNkWo.Rbh5mQ8ptwwDTuSc.D-%EA%B0%91%EC%9E%90%EA%B8%B0,%20%EB%B9%84.jpg.small?t=crop&q=60&f=webp&e=0x0&s=3071x3071",
+    "colors": []
+  },
+  {
+    "id": "nf-194130",
+    "title": "두유 패키지 디자인",
+    "category": "패키지",
+    "author": "Dada",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/dadafolio/194130",
+    "authorUrl": "https://notefolio.net/dadafolio",
+    "date": "2020.09.02",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
+    "tags": [
+      "패키지",
       "미니멀",
-      "심플"
+      "일러스트"
     ],
-    "desc": "카드 두 장과 목록으로 정리한 간결한 대시보드.",
-    "image": "./images/ui-01.svg",
-    "colors": [
-      "#F1F3F5",
-      "#4C6EF5",
-      "#212529"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "무첨가 두유라는 특징을 살려 미니멀한 디자인과 일러스트로 풀어낸 패키지 시안.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/5dc2b6e9-9a10-4187-ab76-ee70c7cfdd3b/covers/194130_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "ui-02",
-    "title": "Bean 카페 랜딩",
-    "category": "웹/UI",
-    "tags": [
-      "따뜻한",
-      "감성",
-      "모던"
-    ],
-    "desc": "큰 이미지 영역 중심의 카페 랜딩 페이지.",
-    "image": "./images/ui-02.svg",
-    "colors": [
-      "#F6EBDD",
-      "#B5651D",
-      "#3E2C1C"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "ui-03",
-    "title": "Glow 뷰티 앱",
-    "category": "웹/UI",
-    "tags": [
-      "몽환",
-      "컬러풀",
-      "감성"
-    ],
-    "desc": "부드러운 핑크와 보라로 구성한 모바일 뷰티 앱.",
-    "image": "./images/ui-03.svg",
-    "colors": [
-      "#FBE4EC",
-      "#E86AA6",
-      "#5B2A86"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "ui-04",
-    "title": "Terminal 개발자 문서",
-    "category": "웹/UI",
-    "tags": [
-      "힙",
-      "차가운",
-      "모던"
-    ],
-    "desc": "어두운 배경과 하늘색 포인트의 개발자 문서 사이트.",
-    "image": "./images/ui-04.svg",
-    "colors": [
-      "#0F172A",
-      "#38BDF8",
-      "#E2E8F0"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "type-01",
-    "title": "Grotesk Aa 스페시멘",
-    "category": "타이포",
-    "tags": [
-      "모던",
-      "미니멀",
-      "대담한"
-    ],
-    "desc": "굵은 산세리프 글자를 크게 보여주는 서체 견본.",
-    "image": "./images/type-01.svg",
-    "colors": [
-      "#F5F5F0",
-      "#111111",
-      "#E4572E"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "type-02",
-    "title": "명조 한글 조판",
-    "category": "타이포",
-    "tags": [
-      "빈티지",
-      "감성",
-      "차분"
-    ],
-    "desc": "붉은 갈색 한글 한 글자로 보여주는 고전적 조판.",
-    "image": "./images/type-02.svg",
-    "colors": [
-      "#EFE6D8",
-      "#7A2E2E",
-      "#3B3B3B"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "type-03",
-    "title": "Neon Script",
-    "category": "타이포",
-    "tags": [
-      "팝",
-      "힙",
-      "컬러풀"
-    ],
-    "desc": "네온 핑크 글자를 어두운 배경에 올린 타이포 포스터.",
-    "image": "./images/type-03.svg",
-    "colors": [
-      "#1B1B2F",
-      "#F72585",
-      "#4CC9F0"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "type-04",
-    "title": "Stencil Block",
-    "category": "타이포",
-    "tags": [
-      "대담한",
-      "레트로",
-      "빈티지"
-    ],
-    "desc": "묵직한 블록 글자와 노란 배경의 레트로 타이포.",
-    "image": "./images/type-04.svg",
-    "colors": [
-      "#F2C14E",
-      "#1F2933",
-      "#E4572E"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "illust-01",
-    "title": "Paper Hills",
-    "category": "일러스트",
-    "tags": [
-      "자연",
-      "따뜻한",
-      "몽환"
-    ],
-    "desc": "종이를 겹쳐 놓은 듯한 언덕 풍경 일러스트.",
-    "image": "./images/illust-01.svg",
-    "colors": [
-      "#FCE9D2",
-      "#F28C5B",
-      "#4F9D8E"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "illust-02",
-    "title": "Blob Garden",
-    "category": "일러스트",
-    "tags": [
-      "컬러풀",
-      "팝",
-      "감성"
-    ],
-    "desc": "민트와 코랄로 그린 부드러운 정원 일러스트.",
-    "image": "./images/illust-02.svg",
-    "colors": [
-      "#E8F7F2",
-      "#6BCB9D",
-      "#FF8FA3"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "illust-03",
-    "title": "Midnight Waves",
-    "category": "일러스트",
-    "tags": [
-      "몽환",
-      "차가운",
-      "감성"
-    ],
-    "desc": "한밤의 파도를 푸른 층으로 표현한 일러스트.",
-    "image": "./images/illust-03.svg",
-    "colors": [
-      "#16213E",
-      "#4361EE",
-      "#A5B4FC"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "illust-04",
-    "title": "Retro Sun",
-    "category": "일러스트",
-    "tags": [
-      "레트로",
-      "대담한",
-      "따뜻한"
-    ],
-    "desc": "붉은 태양과 갈색 물결의 레트로 풍경.",
-    "image": "./images/illust-04.svg",
-    "colors": [
-      "#FFE8C7",
-      "#E4572E",
-      "#7B2D26"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "pack-01",
-    "title": "Kraft Box 시리즈",
+    "id": "nf-288271",
+    "title": "달빛아리 송편 패키지 디자인",
     "category": "패키지",
+    "author": "배다영",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/ekdud5705/288271",
+    "authorUrl": "https://notefolio.net/ekdud5705",
+    "date": "2022.02.16",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "미니멀",
-      "자연",
-      "따뜻한"
+      "패키지",
+      "전통",
+      "토끼"
     ],
-    "desc": "크라프트지 질감을 살린 간결한 박스 패키지.",
-    "image": "./images/pack-01.svg",
-    "colors": [
-      "#EDE3D3",
-      "#C49A6C",
-      "#7A5C3A"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "토끼와 전통 모티프로 꾸민 송편 패키지 디자인.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/a1918bd1-8ba7-4bdd-9005-29910ca34a1e/covers/288271_t2.jpg.small?t=crop&q=60&f=webp&e=0x0&s=380x380",
+    "colors": []
   },
   {
-    "id": "pack-02",
-    "title": "Mint Tea 패키지",
+    "id": "nf-314013",
+    "title": "건강기능식품 라인업 패키지디자인",
     "category": "패키지",
+    "author": "신유진",
+    "platform": "노트폴리오",
+    "url": "https://notefolio.net/shin_yujin/314013",
+    "authorUrl": "https://notefolio.net/shin_yujin",
+    "date": "2022.07.19",
+    "license": "CC BY-NC-ND (저작자표시·비영리·변경금지)",
     "tags": [
-      "차가운",
-      "감성",
-      "심플"
+      "패키지",
+      "라인업",
+      "건강식품"
     ],
-    "desc": "민트색으로 청량함을 준 차 패키지.",
-    "image": "./images/pack-02.svg",
-    "colors": [
-      "#E3F4EC",
-      "#5FBFA0",
-      "#2F6F5A"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "pack-03",
-    "title": "Candy Pop 박스",
-    "category": "패키지",
-    "tags": [
-      "팝",
-      "컬러풀",
-      "대담한"
-    ],
-    "desc": "핑크와 보라 조합의 캔디 박스 패키지.",
-    "image": "./images/pack-03.svg",
-    "colors": [
-      "#FFF1F0",
-      "#FF6F91",
-      "#845EC2"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
-  },
-  {
-    "id": "pack-04",
-    "title": "Black Label 위스키",
-    "category": "패키지",
-    "tags": [
-      "모던",
-      "대담한",
-      "빈티지"
-    ],
-    "desc": "검정 바탕에 금색 라벨을 얹은 프리미엄 패키지.",
-    "image": "./images/pack-04.svg",
-    "colors": [
-      "#1A1A1A",
-      "#C8A24A",
-      "#4A4A4A"
-    ],
-    "source": "ZIP 샘플 레퍼런스",
-    "license": "프로토타입용 자체 제작 이미지"
+    "desc": "여러 제품을 하나의 체계로 묶은 건강기능식품 패키지 라인업.",
+    "image": "https://cdn-bastani.stunning.kr/prod/portfolios/5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/covers/RBGeh4mq5xd7iy4h.20062310562%20copy1.jpg.small?t=crop&q=60&f=webp&e=207x27&s=637x637",
+    "colors": []
   }
 ];
+
+/* 카탈로그 작업의 세부 이미지 목록 — 노트폴리오 작업 데이터에서 모은 원본 이미지 경로·크기 (작업당 최대 12장, 수집일 2026-11-30).
+ * 이미지는 내려받지 않았고, 화면이 원본 CDN에서 직접 불러온다. 서버 없이도 상세 화면에서 볼 수 있게 미리 담아 둔다. */
+const NF_CDN = 'https://cdn-bastani.stunning.kr/prod/portfolios/';
+const DETAIL_IMAGES = {
+  "nf-140589":{"total":22,"list":[["082cfad9-c92c-4cd3-b724-00cb70386168/contents/03694537c57a5223c020640fd323991da514c18fa79a6d2e88da3faa48af028e_v2.jpg",800,500],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/0a6ac045d8a4bd1410afd9a5e22b640aee906b9c0b7230ff9d3c23618e574f97_v2.jpg",800,500],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/3a7dcbc3cfb12aabc5baef753d77a19946c7998b708247d2d7e6ffb10662ee36_v2.jpg",800,567],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/41fd24bb9c6efb3d42c8ed7bc30df0075216226199abeab8ab8dbef20274eb97_v2.jpg",800,804],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/7a12793fc1e57197a222e2057e5b38fd2bfbf7d53e9a548e6d63ef851fd89070_v2.jpg",800,1011],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/784657494c61c3842763961389d2eb9620c7a54d3db0edae740a3a7cdaa02a39_v2.jpg",800,1254],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/91d428ba92d7d352a6835bd8144668b3e52e6b672838bb55e699381deba05d65_v2.jpg",800,567],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/8a7d22e2f9a02965e2b10424a61bd5bb4079fa4e3d299588c52c7fc6eeb13610_v2.jpg",800,600],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/80e40dc75dfa29d5c8ef1e1c9e19abfd31ef29e311292bd67467ae95feb58726_v2.jpg",800,547],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/82c93b279eede35da5b0431cd9ae7e6efefe957437c3e071eb1f21d778a87f0b_v2.jpg",800,500],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/34b3352e290b3103fdb8a24e7da3146a90b270d05f671f5cee1f27f28bf8da86_v2.jpg",800,567],["082cfad9-c92c-4cd3-b724-00cb70386168/contents/ea5a88c4b9442382f06ebdc94e34accfbb661dc32fa5a33bb125f3469330c494_v2.jpg",800,1213]]},
+  "nf-110218":{"total":16,"list":[["3770500d-ab3e-4507-9495-ff3c94b91183/contents/809728da85c84cbb54a297347fe9a099d4dfeb0770ed80fcace34b9bd0880c2d_v2.jpg",800,600],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/56cbad81688f0a5e465efecdc3750f9a185704c23c93bbd050ba94fb6a82c415_v2.jpg",800,400],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/ed6546487cbaf3697b68037e956568475ff805d31a1709be7d116055a71d27d8_v2.jpg",800,500],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/1f6ba4efe836202b4509fbfe4cdf822ab89276afa0376528cdf446359e62556b_v2.jpg",800,557],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/a753c8be1c259f3b8183df1116884949624590270fb219edebe9c1f61ce71ad0_v2.jpg",800,400],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/067059f70008a3146ee34ff11e7fbfffcd70ca91ae6b97279306b7fe34e7719d_v2.jpg",800,400],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/3033c5d6b7b3df4189a9593e9ecb718b619c83c85b227f85beb62e8120214516_v2.jpg",800,500],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/13f57ecd73acc93aabb8ff3bff3694bb3861d8e46a4156768983571fe0d94381_v2.jpg",800,1050],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/381bc126a245c6e69e4f1192dbfb10079e729a9b6c7654b775914c1b54fd5ebd_v2.jpg",800,600],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/04a5eb7e1c1c1bb887ce5b8b2b4a55ec99d211329fbd812943e1f2be5afa6a53_v2.jpg",800,500],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/05cb12d77dd9f3a5ee1343cb680611128cc6700e8fe247191d749d70ab7b4629_v2.jpg",800,499],["3770500d-ab3e-4507-9495-ff3c94b91183/contents/0e3f4f90837e528022f7ba0616a02dfbd6599fb1f4d3a950002337008b94a925_v2.jpg",800,500]]},
+  "nf-208240":{"total":9,"list":[["d11f1593-1920-4c66-8467-07c44244ad7d/contents/55cf70b354991d1e65ef24a642ffee7b1e08fc0028f703e587be0b875fc6ef53_v2.jpg",800,5117],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/2267ebc79f8d213f0663428d917d3c3772dc7e27e324ac5014705a37d44a6493_v1.gif",1366,1096],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/69b021caf0cb67cc7baff505656f145a99379d63e784d450bc0a55742c2156c1_v2.jpg",800,1245],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/6b1a6baf4577e9934a7fb37321de0fa0c0c57d6b5ea6a7672bc1a923edad6fe5_v1.gif",1920,1440],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/e51feba85be3a9afb7a5b19d333d95196403ce8ac4a8f19e5429762c35e7c323_v2.jpg",800,426],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/973eafb5fbe7d5b33bf20605b2fe3215d96ada2ac022cb6c44c005ca15a30126_v1.gif",1920,1225],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/263eb392ca5a69ef9bcefc1129407ec810abbbb70ff0dbce76356d19b5bfd46a_v2.jpg",800,991],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/4830d24d8d089bf60bc936a635d2d2ee731a0630dc0442c8500434a42f9f69dc_v1.gif",1920,1039],["d11f1593-1920-4c66-8467-07c44244ad7d/contents/841143287d99ec08bc5bdf00abf7b79027ebf889453b58d172dc9c8332f525f7_v2.jpg",800,4604]]},
+  "nf-165129":{"total":3,"list":[["960f4df5-3248-469a-ae8e-5dc9ab641b36/contents/005050f926e275c04113ca9860845aedb61118ca3790a2925aed8d72f3fad4e7_v2.jpg",800,800],["960f4df5-3248-469a-ae8e-5dc9ab641b36/contents/f22aa8743c014e89f94b19c6b45e18476752a137b6cb68137bcf1b774caf91bd_v2.jpg",800,800],["960f4df5-3248-469a-ae8e-5dc9ab641b36/contents/78d9244887393f2f31f80595ca3466eb8cea57f308f8068bc0501a3e23fdb82c_v2.jpg",800,800]]},
+  "nf-204424":{"total":66,"list":[["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/f5244807745faacb9764b3645aa7865e106a6138a206a804d89c4cea8bbc388a_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/7bb1ee20f0a7937b6524306a104e456414b1a9181438e12d2318ab7aeb992c2e_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/fb929adbdab9462495dbd5b8c5867939179e1bf8e99e348a2e907d50500330a7_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/6d652e10b55c380009a5cdd3c89827367012a0cfeb34c86ca18fb5ac90c6be55_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/24ba2d29a5d8f3babc83a531ff53ffe743df8806a555aaf8c7a08960dbef095e_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/9d7bde4d432a63c924310ef3f455f1e91044b4bbd4403b54fdf0232b65da2f67_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/8081e82a9669f1a701265ffbd0472e4985e9ef6fbdeb3a61e645c2b8d9e2507c_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/e9bd73922917dcba40bb3562d73a52fcfa0e25447665e51347d3f9c6d7f5f197_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/f8ad3a9994017d23b49525340bf1fcf67319154037aded839cec7853b3bafebb_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/fbca48f289de687c4009d8fa93c469f0f9e8a8e4bbfefad3d59a2c3aae4c247f_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/0c702c24798199deb53a7d502c80614362b08f646d016500ab313d5ab6cae6fa_v2.jpg",800,567],["a7f27ae6-85ad-4ae8-92ea-b91ecbffcfef/contents/e99dff74c43aa00dcec3205ffad6a73966a3408f411c39bff5afa7f74d7cd74d_v2.jpg",800,567]]},
+  "nf-366396":{"total":2,"list":[["e13b3553-297c-49d1-83c4-6f1280bb9b00/contents/madA8qjZa8D88Rjw.Asset%201800.png",1500,1500],["e13b3553-297c-49d1-83c4-6f1280bb9b00/contents/mzTHPgZCRdYGVi5Y.Asset%202800.png",1500,1500]]},
+  "nf-415139":{"total":2,"list":[["222e95e3-a2e2-4118-b4a0-11013e940862/contents/6pck4LZbS4zh8JTF.work.png",2268,2268],["222e95e3-a2e2-4118-b4a0-11013e940862/contents/BizxKa8hA2vSeoBy.%EC%9E%91%EC%97%851.png",1162,794]]},
+  "nf-310858":{"total":2,"list":[["990e5d5e-205c-45fa-b73b-296db32e97cd/contents/BdftU5FrgUvpz3eJ.%E1%84%89%E1%85%A5%E1%86%AF%E1%84%85%E1%85%B5%E1%86%B8%E1%84%8E%E1%85%A6_behance-01.png",4001,17411],["990e5d5e-205c-45fa-b73b-296db32e97cd/contents/GHoFQjDuGvzSXovZ.%E1%84%89%E1%85%A5%E1%86%AF%E1%84%85%E1%85%B5%E1%86%B8%E1%84%8E%E1%85%A6_behance.jpg",1920,5099]]},
+  "nf-337874":{"total":1,"list":[["33ec3c0a-e02f-4cbd-ae9e-c45b2a2a2ac9/contents/McY4xg6ZgqAiXVPe.%E1%84%90%E1%85%A6%E1%84%8B%E1%85%B5%E1%84%87%E1%85%B3%E1%86%AF%E1%84%85%E1%85%B5%E1%86%BC%20%E1%84%91%E1%85%A9%E1%84%91%E1%85%A9%E1%86%AF.png",1995,32768]]},
+  "nf-300305":{"total":17,"list":[["976b9728-5890-4745-813c-31a6f88f0615/contents/43f1450e9ab779c432106bbb6b2940ae7f877afc7c27e959ec847e6b5a69c830_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/ac13a8c4080e54a74b2a2cc54910bd0538d69e898308af4a044005a5bbbe11d1_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/232a2c47ccee8fb77b0e922d6a4ef059781fa6411fc9842be44d527c0ca193e4_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/162edbe6a6cf9b3591579688d2d2f62b907edb75445c73e2ad18eb0add94e963_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/5fb5fdc75570b11dc736733124d2d3a54f800d0cb694530271f1573d53849e11_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/9958a3dbe50a6a62ffbcc8dc6f11c1306a0afcaceeaa768216d55d112cae21e8_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/6761ba14cc9ccf36e46400407900be2d9bc3347bf7ba748b594c393984d7132b_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/0c105fcb822f9cd334fd14b6207194113e0ac67371a12964e752dee2f39b91c8_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/695954552b93083b36cbf61c939b1bd124c93bb4742bab0f5da30c61e937a9da_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/b8682b9690b143098d7581d45849ab722b235e9a63f7a5742cc97c1f35781d3b_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/5abe6f23765ea912c4d5326e45ba8f550385fa35e659b388b88c3d58a016ab37_v1.jpg",1600,900],["976b9728-5890-4745-813c-31a6f88f0615/contents/469f0ca7aa369b24c5b488042762f3133ab0b7b744a47dd3f51322aeddb2cdbd_v1.jpg",1600,900]]},
+  "nf-409052":{"total":6,"list":[["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/CP4szKuy7QKQ4GB6.1.jpg",1920,8000],["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/NmybCcvEPNCLuQ7T.2.jpg",1920,6484],["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/niDWT5G6zTLcYtDu.3.jpg",1920,6406],["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/HsumMxLnLAX8FyFJ.%EC%B5%9C%EC%A2%85%EB%94%94%EC%9E%90%EC%9D%B82-2%20%2848%29.jpg",1920,5764],["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/nSkcFmcnh7EkKset.5.jpg",1920,5316],["8d5d826b-0fc1-42ee-9fdd-9de182b8a463/contents/9ffx5nEEQ3XbBps9.6.jpg",1920,3426]]},
+  "nf-176643":{"total":7,"list":[["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/185638afd121021009f9d18e826942af6edb65b2ebcebd4246398a0214d740d5_v2.jpg",800,1111],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/d1b0c11a6defc6d81d2fbb1d69dc09bc98110ce6119e9d6e8ed4b0f895f7e96b_v2.jpg",800,880],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/8dc0d12dd6a880bfe8d79a2d9cfdecb8dc1a925feb59c9cdb96afe69f6e2cfc3_v2.jpg",800,880],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/069ce184fb80aa50ba26678be1d9db29edc026dfa2ff3738cb5e48857e2abdec_v2.jpg",800,880],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/b759bf53f42b79ff6d2f2eff664d48d2390b9b8bce08271d6fd6bdfbd34269e4_v2.jpg",800,880],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/4fb8901be3a117beeb449108935032e6561464aad64ef9f13df59298f0da256a_v2.jpg",800,880],["00b5fd79-2c6a-4cfa-830a-d11c0824f938/contents/f6fb3041104b9b840f46e54445f34613229c1172963ea2bc4eed0788f2edc76a_v2.jpg",800,880]]},
+  "nf-233317":{"total":3,"list":[["caa0dcb8-42e9-473f-a920-a8472f9790cd/contents/415ec123ace4cf46c877d3e4bb5afe9582eb6f8a43ef4d241e4d83436fbda383_v1.jpg",1600,2133],["caa0dcb8-42e9-473f-a920-a8472f9790cd/contents/b991008d44f0cc6d1a60f3c2f867ff26e8d841d825b2e98280b035c106cbae61_v1.jpg",1600,1002],["caa0dcb8-42e9-473f-a920-a8472f9790cd/contents/86a95a4cd7c732854a3deaf8304bda27076155c673d1c4abfa76b648f6c76652_v1.jpg",1600,1196]]},
+  "nf-415236":{"total":2,"list":[["3478875c-f638-413e-9b32-2149dd45becf/contents/Rbh5mQ8ptwwDTuSc.D-%EA%B0%91%EC%9E%90%EA%B8%B0,%20%EB%B9%84.jpg",3071,3071],["3478875c-f638-413e-9b32-2149dd45becf/contents/aC9EjCFsTQkh7hNx.KakaoTalk_20241212_235018290.jpg",4488,4488]]},
+  "nf-194130":{"total":1,"list":[["5dc2b6e9-9a10-4187-ab76-ee70c7cfdd3b/contents/90cb6b8bfd20cc360b055d6e4e21f16168ff841ae39627d915fbbc4a67f286da_v2.jpg",800,3864]]},
+  "nf-288271":{"total":10,"list":[["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/9cb382688dee5cb048a993046e3120088165fb8cdb20f6d9c93225ddd3897887_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/8eb4d0d049dd439cee27986beb944ffeea06cb8b9e34da0d2d98ce42f17ab4ed_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/519e61e18a94fa375dc555c524b19d0f83e1d1225ddeb75dd48cbaf1ee32e916_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/79cdb02dd8c26c7a61f1da799ed02ba13a9d0b774dfad9d761ba650cc710eed5_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/ff170c948ebcd8810478644c31342d2af20715f736ebdf8c60eaae9e9a795329_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/85bb398e404680d276d8ae43aaedf99d69758f1ed561d8366bc3b581aecf6524_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/833c5f11f58a1426799a53fdd64ebdc0f6eb64a1d74d7a54f9f71d253f10647e_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/fe9327c0cd649c4ad3cd22323a25b5d5f4f5a5c782a3ed3e66bc0f3998564a7b_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/244707fd1a83a476b53f85b7d1e2e3469f7952fbc2c15e9357737b4a2c7b714a_v1.jpg",1600,900],["a1918bd1-8ba7-4bdd-9005-29910ca34a1e/contents/679a3fab0697ca44770aa9881ded6c03892c232b10f9d19d87536b4e98908e8e_v1.jpg",1600,900]]},
+  "nf-314013":{"total":12,"list":[["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/JvsaEtDqFQpgsBSq.20062310574%20copy.jpg",5408,3605],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/qbVZQHKsKxQCokRD.20062310538%20copy.jpg",5564,3709],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/zLwpSFvpQzPNjcvJ.2105065311.jpg",3203,4805],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/CxKUy48B98FJ5EZ8.%EB%A6%AC%EC%82%AC%EC%9D%B4%EC%A7%95.jpg",3000,2000],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/oe7G9aLkoeeUSKjB.20062310464%20copy.jpg",5568,3712],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/kgiYBxaqLeWEEQiQ.20062310371%20copy.jpg",3203,2135],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/4aRqrrVDWy5dfShV.20062310384%20copy.jpg",2024,3035],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/CyeULTq9bDW26cSK.20062310348%20copy.jpg",3808,2538],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/cKB8TQVwrxKGAuMv.20062310420%20copy.jpg",5568,3712],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/DmsZi3aab6fd57CR.20062310440%20copy.jpg",2874,4311],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/bVQW9mwPkqhUgTbX.2105065394.jpg",3939,2626],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/jWWnYEnwYWyRXvYH.%EB%A6%AC%EC%82%AC%EC%9D%B4%EC%A7%95.jpg",3000,2000]]}};
+
+
+/* 수집 데이터 합치기 — refs-data.js(scripts/collect.js 가 만든 파일)가 있으면 카탈로그에 더한다.
+ * 파일이 없거나 형식이 맞지 않으면 그냥 건너뛴다. 이미 카탈로그에 있는 작업은 카탈로그 쪽 정보를 유지한다. */
+(function mergeCollected() {
+  const data = typeof window !== 'undefined' && window.ZIP_REFS;
+  if (!data || !Array.isArray(data.items) || data.cdn !== NF_CDN) return;
+  const LICENSE = {
+    'BY': 'CC BY (저작자표시)', 'BY-NC': 'CC BY-NC (저작자표시·비영리)', 'BY-ND': 'CC BY-ND (저작자표시·변경금지)',
+    'BY-SA': 'CC BY-SA (저작자표시·동일조건변경허락)', 'BY-NC-ND': 'CC BY-NC-ND (저작자표시·비영리·변경금지)',
+    'BY-NC-SA': 'CC BY-NC-SA (저작자표시·비영리·동일조건변경허락)'
+  };
+  const SHORT = { '브랜딩/편집': '브랜딩', '그래픽 디자인': '그래픽', '일러스트레이션': '일러스트', '디지털 아트': '디지털아트',
+    '캐릭터 디자인': '캐릭터', '제품/패키지 디자인': '패키지', 'UI/UX': 'UI/UX', '타이포그래피': '타이포', '영상/모션그래픽': '모션' };
+  const CATS = ['브랜딩', '포스터', '웹/UI', '타이포', '일러스트', '패키지'];
+  const have = new Set(REFERENCES.map(r => r.id));
+  const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const okPath = v => typeof v === 'string' && /^[0-9a-f-]{36}\/(covers|contents)\/[^\s"'<>]+$/i.test(v);
+  data.items.forEach(x => {
+    if (!x || !(Number(x.i) > 0) || CATS.indexOf(x.c) === -1 || !okPath(x.k) || !LICENSE[x.l]) return;
+    const id = 'nf-' + Number(x.i), user = str(x.u, 60);
+    if (!user || !/^[\w.\-]+$/.test(user)) return;
+    const list = (Array.isArray(x.m) ? x.m : []).filter(m => Array.isArray(m) && okPath(m[0]) && m[1] > 0 && m[2] > 0).slice(0, 12)
+      .map(m => [m[0], Number(m[1]), Number(m[2])]);
+    if (!DETAIL_IMAGES[id] && list.length) DETAIL_IMAGES[id] = { total: Math.max(Number(x.T) || 0, list.length), list: list };
+    if (have.has(id)) return;
+    have.add(id);
+    const tags = [x.c].concat((Array.isArray(x.g) ? x.g : []).map(g => SHORT[g] || str(g, 12))).filter((t, k, a) => t && a.indexOf(t) === k).slice(0, 4);
+    REFERENCES.push({
+      id: id, title: str(x.t, 80) || '제목 없는 작업', category: x.c, author: str(x.a, 40) || user, platform: '노트폴리오',
+      url: 'https://notefolio.net/' + user + '/' + Number(x.i), authorUrl: 'https://notefolio.net/' + user,
+      date: str(x.d, 10), license: LICENSE[x.l], tags: tags, desc: '', colors: [], likes: Number(x.n) || 0,
+      image: NF_CDN + x.k
+    });
+  });
+  /* 탐색 기본 순서: 분류마다 좋아요 순위를 매긴 뒤 1위끼리, 2위끼리… 번갈아 놓는다.
+   * 상위권 작업이 먼저 보이면서도 한 분류가 첫 화면을 다 차지하지 않는다. (좋아요 정보가 없는 큐레이션 항목은 각 분류 뒤쪽) */
+  const rank = {};
+  const byCat = {};
+  REFERENCES.forEach((r, k) => { (byCat[r.category] = byCat[r.category] || []).push({ r: r, k: k }); });
+  Object.keys(byCat).forEach(c => byCat[c].sort((a, b) => (b.r.likes || 0) - (a.r.likes || 0) || a.k - b.k).forEach((x, n) => { rank[x.r.id] = n; }));
+  const order = REFERENCES.map((r, k) => ({ r: r, k: k, c: CATS.indexOf(r.category) }));
+  order.sort((a, b) => rank[a.r.id] - rank[b.r.id] || a.c - b.c || a.k - b.k);
+  REFERENCES.splice(0, REFERENCES.length, ...order.map(x => x.r));
+})();
 
 /* ------------------------------------------------------------------
  * ZIP — 앱 로직
  * 1) AI 자유 검색 (서버가 AI를 대신 호출 / 연결이 안 되면 데모 모드)
  * 2) 카테고리 분류  3) 저장(내 파일집)  4) 끌어서 저장
+ * 5) 핀터레스트형 흐름: 그리드 → 전체 화면 상세(#ref-ID) → 비슷한 무드 그리드 → 상세 …
+ *    뒤로 가기(버튼·브라우저·Esc)로 돌아오면 그리드의 스크롤 위치를 복원한다.
  *
  * [AI 검색 흐름]
  *  검색 문장 → AI가 의도 해석(분야·무드·키워드) → 카탈로그에서 관련 레퍼런스 선택
@@ -474,6 +434,7 @@ const REFERENCES = [
   const OLD_STORAGE_KEY = 'zip.saved.v1';
   const ALL = '전체';
   const AI_CONFIG = { timeoutMs: 90000 };
+  const ROUTE_PREFIX = 'ref-';
   // AI 호출은 항상 서버(/api/chat)가 대신한다. API 키는 서버 .env 에만 있고 브라우저에는 오지 않는다.
   // 다른 주소의 서버를 쓰려면 이 파일을 불러오기 전에 window.ZIP_API_BASE = 'https://...' 로 지정한다.
   const API_BASE = (typeof window.ZIP_API_BASE === 'string' ? window.ZIP_API_BASE.replace(/\/$/, '') : (/^https?:$/.test(location.protocol) ? '' : 'http://localhost:3000'));
@@ -493,7 +454,8 @@ const REFERENCES = [
   const state = {
     view: 'explore', query: '', category: ALL, saved: [], openId: null, lastFocus: null,
     aiResult: null, aiLoading: false, reasons: {},
-    backend: { available: false, configured: false, model: '' }
+    gridScroll: 0, navDepth: 0, baseTitle: document.title,
+    backend: { available: false, configured: false, model: '', refs: false }
   };
   let searchSeq = 0;
 
@@ -636,7 +598,8 @@ const REFERENCES = [
       tags: tags.length ? tags : ['감성'], desc: clip(raw.desc, 120), colors: colors, kind: kind,
       ratio: RATIO_H[raw.ratio] && ratios.indexOf(raw.ratio) !== -1 ? raw.ratio : ratios[hash(id) % ratios.length],
       letter: letter ? letter[0] : 'Aa', ai: true, reason: clip(raw.reason, 80),
-      source: 'AI 생성 예시', license: '더미 데이터 · 실제 출처가 아닙니다'
+      platform: 'AI 생성 예시', author: 'ZIP AI', url: '', date: '',
+      license: '더미 데이터 · 실제 출처가 아닙니다'
     };
   }
   function registerItem(raw, id, fallbackCat) {
@@ -653,7 +616,11 @@ const REFERENCES = [
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const o = JSON.parse(raw);
-        (o.items || []).forEach(it => { if (it && typeof it.id === 'string' && /^ai-/.test(it.id)) registerItem(it, it.id, '브랜딩'); });
+        (o.items || []).forEach(it => {
+          if (!it || typeof it.id !== 'string') return;
+          if (/^ai-/.test(it.id)) registerItem(it, it.id, '브랜딩');
+          else if (it.user) { const u = cleanUserRef(it); if (u) registry[u.id] = u; }
+        });
         return (Array.isArray(o.ids) ? o.ids : []).filter(byId);
       }
       const old = localStorage.getItem(OLD_STORAGE_KEY);
@@ -668,8 +635,21 @@ const REFERENCES = [
     } catch (e) { /* 메모리에만 유지 */ }
   }
   /* ---------- AI 검색 (서버 경유) ---------- */
-  function buildSystemPrompt() {
-    const catalog = REFERENCES.map(r => r.id + ' | ' + r.title + ' | ' + r.category + ' | ' + r.tags.join(',')).join('\n');
+  // 카탈로그가 커지면 검색어와 가까운 후보만 AI에 보낸다 (요청 크기·비용을 일정하게 유지)
+  const PROMPT_CANDIDATES = 80;
+  function promptCatalog(q) {
+    if (REFERENCES.length <= PROMPT_CANDIDATES) return REFERENCES;
+    const words = String(q || '').toLowerCase().split(/[\s,./]+/).filter(w => w.length >= 2);
+    const cats = [], tags = [];
+    LEXICON.forEach(([ws, out]) => { if (ws.some(w => String(q).toLowerCase().indexOf(w) !== -1)) { (out.cats || []).forEach(c => cats.push(c)); (out.tags || []).forEach(t => tags.push(t)); } });
+    return REFERENCES.map((r, idx) => {
+      const hay = (r.title + ' ' + r.tags.join(' ') + ' ' + (r.desc || '')).toLowerCase();
+      let sc = (cats.indexOf(r.category) !== -1 ? 3 : 0) + r.tags.filter(t => tags.indexOf(t) !== -1).length * 2 + words.filter(w => hay.indexOf(w) !== -1).length;
+      return { r: r, sc: sc, likes: r.likes || 0, idx: idx };
+    }).sort((a, b) => b.sc - a.sc || b.likes - a.likes || a.idx - b.idx).slice(0, PROMPT_CANDIDATES).map(x => x.r);
+  }
+  function buildSystemPrompt(q) {
+    const catalog = promptCatalog(q).map(r => r.id + ' | ' + r.title + ' | ' + r.category + ' | ' + r.tags.join(',')).join('\n');
     return [
       '너는 디자인 레퍼런스 큐레이터다. 사용자가 자유롭게 쓴 검색 문장의 의도(분야, 무드, 용도, 타깃)를 이해하고,',
       '아래 카탈로그에서 가장 관련 있는 레퍼런스를 고르고, 카탈로그에 없는 방향은 새 레퍼런스 아이디어로 제안한다.',
@@ -743,7 +723,7 @@ const REFERENCES = [
   }
 
   async function searchWithAI(q) {
-    const text = await callChat([{ role: 'system', content: buildSystemPrompt() }, { role: 'user', content: q }]);
+    const text = await callChat([{ role: 'system', content: buildSystemPrompt(q) }, { role: 'user', content: q }]);
     const result = normalizeAi(parseJson(text), q, 'ai', '');
     if (!result.items.length) { const e = new Error('no-items'); e.empty = true; throw e; }
     result.model = modelInUse();
@@ -756,8 +736,8 @@ const REFERENCES = [
       const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 1500);
       const res = await fetch(API_BASE + '/api/status', { signal: ctrl.signal }); clearTimeout(t);
       const j = res.ok ? await res.json() : null;
-      state.backend = j && j.ok ? { available: true, configured: !!j.configured, model: j.model || '' } : { available: false, configured: false, model: '' };
-    } catch (e) { state.backend = { available: false, configured: false, model: '' }; }
+      state.backend = j && j.ok ? { available: true, configured: !!j.configured, model: j.model || '', refs: !!j.refs } : { available: false, configured: false, model: '', refs: false };
+    } catch (e) { state.backend = { available: false, configured: false, model: '', refs: false }; }
     renderAiStatus();
   }
 
@@ -852,7 +832,7 @@ const REFERENCES = [
       let s = 0;
       if (cats.indexOf(r.category) !== -1) s += 3;
       r.tags.forEach(t => { if (tags.indexOf(t) !== -1) s += 2; });
-      keywords.forEach(k => { if ((r.title + r.desc).toLowerCase().indexOf(k.toLowerCase()) !== -1) s += 1; });
+      keywords.forEach(k => { if ((r.title + r.desc + r.author + r.tags.join(' ')).toLowerCase().indexOf(k.toLowerCase()) !== -1) s += 1; });
       return { r: r, s: s, idx: idx };
     }).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, 8);
 
@@ -907,19 +887,23 @@ const REFERENCES = [
   };
 
   /* ---------- 렌더 ---------- */
-  const BOOKMARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
   const reasonFor = r => (state.view === 'explore' && state.aiResult && state.reasons[r.id]) || (state.view === 'explore' && state.aiResult && r.ai && r.reason) || '';
+  const saveLabel = saved => (saved ? '저장됨' : '저장');
+  const refHref = id => '#' + ROUTE_PREFIX + encodeURIComponent(id);
 
-  function cardHTML(r) {
-    const saved = isSaved(r.id), reason = reasonFor(r);
+  // 카드: 이미지 + 바깥 캡션. 누르면 전체 화면 상세(#ref-ID)로 이동한다.
+  function cardHTML(r, opts) {
+    const saved = isSaved(r.id), reason = opts && opts.noReason ? '' : reasonFor(r);
     return '<article class="card" draggable="true" data-id="' + esc(r.id) + '">' +
-      '<div class="card__open" role="button" tabindex="0" aria-label="' + esc(r.title) + ' 열기">' +
-        '<img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" draggable="false">' +
-        '<div class="card__cap"><h3 class="card__title">' + esc(r.title) + '</h3><p class="card__cat">' + esc(r.category) + '</p>' +
-        (reason ? '<p class="card__reason">' + esc(reason) + '</p>' : '') + '</div>' +
-      '</div>' +
+      '<a class="card__open" href="' + refHref(r.id) + '" draggable="false">' +
+        '<span class="card__img" data-fallback="' + esc(r.platform || '') + '"><img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" referrerpolicy="no-referrer" draggable="false"></span>' +
+        '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span>' +
+        '<span class="card__meta"><span class="card__by">' + esc(r.author || '') + (r.platform ? ' · ' + esc(r.platform) : '') + '</span>' +
+        (r.likes ? '<span class="card__likes" aria-label="좋아요 ' + r.likes + '개"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>' + Number(r.likes).toLocaleString('ko-KR') + '</span>' : '') + '</span>' +
+        (reason ? '<span class="card__reason">' + esc(reason) + '</span>' : '') + '</span>' +
+      '</a>' +
       (r.ai ? '<span class="card__badge">AI 제안</span>' : '') +
-      '<button class="card__save' + (saved ? ' is-saved' : '') + '" type="button" data-save-id="' + esc(r.id) + '" aria-pressed="' + saved + '" aria-label="' + (saved ? '저장 취소' : '내 파일집에 저장') + '">' + BOOKMARK + '</button>' +
+      '<button class="card__save' + (saved ? ' is-saved' : '') + '" type="button" data-save-id="' + esc(r.id) + '" aria-pressed="' + saved + '" aria-label="' + esc(r.title) + (saved ? ' 저장 취소' : ' 내 파일집에 저장') + '">' + saveLabel(saved) + '</button>' +
     '</article>';
   }
 
@@ -928,7 +912,7 @@ const REFERENCES = [
       '<button type="button" class="chip' + (c === state.category ? ' is-active' : '') + '" data-category="' + esc(c) + '" aria-pressed="' + (c === state.category) + '">' + esc(c) + '</button>').join('');
   }
   function renderExamples() {
-    $('#suggest').innerHTML = '<span>이렇게 검색해 보세요</span>' + EXAMPLES.map(s =>
+    $('#suggest').innerHTML = EXAMPLES.map(s =>
       '<button type="button" class="chip" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('');
   }
   function renderCounts() {
@@ -982,12 +966,16 @@ const REFERENCES = [
   function renderGrid() {
     renderAiBox();
     if (state.view === 'explore' && state.aiLoading) {
-      $('#grid').hidden = true; $('#empty').hidden = true; $('#recommend').hidden = true; $('#resultCount').textContent = '';
+      $('#grid').hidden = true; $('#gridMore').hidden = true; $('#empty').hidden = true; $('#recommend').hidden = true; $('#resultCount').textContent = '';
       return;
     }
     const items = currentItems();
     const saving = state.view === 'saved';
-    $('#grid').innerHTML = items.map(cardHTML).join('');
+    state.gridItems = items;
+    state.shown = Math.min(items.length, Math.max(PAGE_SIZE, state.keepShown || 0));
+    state.keepShown = 0;
+    $('#grid').innerHTML = items.slice(0, state.shown).map(r => cardHTML(r)).join('');
+    $('#gridMore').hidden = state.shown >= items.length;
     $('#empty').hidden = items.length > 0;
     $('#grid').hidden = items.length === 0;
     const total = saving ? state.saved.length : (state.aiResult ? state.aiResult.items.length : REFERENCES.length);
@@ -1010,9 +998,9 @@ const REFERENCES = [
     const counts = {};
     state.saved.forEach(id => { const r = byId(id); if (r) r.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; }); });
     const picks = REFERENCES.filter(r => !isSaved(r.id)).map((r, idx) => ({ r: r, s: r.tags.reduce((sum, t) => sum + (counts[t] || 0), 0), idx: idx }))
-      .filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, 4).map(x => x.r);
+      .filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, 8).map(x => x.r);
     box.hidden = !picks.length;
-    $('#recommendGrid').innerHTML = picks.map(cardHTML).join('');
+    $('#recommendGrid').innerHTML = picks.map(r => cardHTML(r)).join('');
   }
 
   function syncSaveButtons(id) {
@@ -1020,7 +1008,9 @@ const REFERENCES = [
     document.querySelectorAll('[data-save-id="' + id + '"]').forEach(b => {
       b.classList.toggle('is-saved', saved);
       b.setAttribute('aria-pressed', saved);
-      b.setAttribute('aria-label', saved ? '저장 취소' : '내 파일집에 저장');
+      const r = byId(id);
+      b.setAttribute('aria-label', (r ? r.title : '') + (saved ? ' 저장 취소' : ' 내 파일집에 저장'));
+      b.textContent = saveLabel(saved);
     });
     if (state.openId === id) updateFileSaveButton();
   }
@@ -1039,19 +1029,20 @@ const REFERENCES = [
     state.saved.unshift(id);
     persist(); renderCounts(); syncSaveButtons(id);
     toast('내 파일집에 저장했어요', 'success');
-    if (state.view === 'saved') renderGrid();
+    if (state.view === 'saved' && !state.openId) renderGrid();
   }
   function unsave(id) {
     state.saved = state.saved.filter(x => x !== id);
     persist(); renderCounts(); syncSaveButtons(id);
     toast('저장을 취소했어요');
-    if (state.view === 'saved') renderGrid();
+    if (state.view === 'saved' && !state.openId) renderGrid();
   }
   const toggleSave = id => (isSaved(id) ? unsave(id) : save(id));
 
   /* ---------- 화면 전환 / 검색 / 카테고리 ---------- */
   function setView(view) {
     state.view = view;
+    document.body.setAttribute('data-view', view);
     document.querySelectorAll('.tab').forEach(t => {
       const on = t.getAttribute('data-view') === view;
       t.classList.toggle('is-active', on);
@@ -1078,56 +1069,130 @@ const REFERENCES = [
   }
   function setCategory(c) { state.category = c; renderChips(); renderGrid(); }
 
-  /* ---------- 파일 열기 ---------- */
+  /* 그리드는 PAGE_SIZE 개씩 이어 붙인다 (많은 레퍼런스도 처음 화면은 가볍게) */
+  const PAGE_SIZE = 36;
+  function showMore() {
+    const items = state.gridItems || [];
+    if (state.openId || state.shown >= items.length) return;
+    const next = items.slice(state.shown, state.shown + PAGE_SIZE);
+    state.shown += next.length;
+    $('#grid').insertAdjacentHTML('beforeend', next.map(r => cardHTML(r)).join(''));
+    $('#gridMore').hidden = state.shown >= items.length;
+  }
+
+  /* ---------- 전체 화면 상세 (핀터레스트형 라우팅: #ref-ID) ---------- */
+  function routeId() {
+    let h = '';
+    try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { h = ''; }
+    return h.indexOf(ROUTE_PREFIX) === 0 ? h.slice(ROUTE_PREFIX.length) : '';
+  }
+  function clearRoute() {
+    try { history.replaceState(null, '', location.pathname + location.search); }
+    catch (e) { try { location.hash = ''; } catch (e2) { /* 무시 */ } }
+    route();
+  }
+  function openFile(id) {
+    if (!byId(id)) return;
+    if (routeId() === id) { route(); return; }
+    state.navDepth++;
+    location.hash = ROUTE_PREFIX + encodeURIComponent(id);
+    if (routeId() !== id) route(); // 해시를 바꿀 수 없는 환경
+  }
+  function closeFile() {
+    if (!state.openId) return;
+    if (state.navDepth > 0) { state.navDepth--; history.back(); }
+    else clearRoute();
+  }
+  // 상세에서 다른 화면(검색·탭·파일집)으로 갈 때
+  function goGrid() {
+    if (!state.openId && !routeId()) return;
+    state.navDepth = 0;
+    clearRoute();
+  }
+
   function updateFileSaveButton() {
     const btn = $('#fileSave');
     const saved = state.openId && isSaved(state.openId);
-    btn.textContent = saved ? '저장됨 · 취소하기' : '내 파일집에 저장';
+    btn.textContent = saved ? '저장됨' : '내 파일집에 저장';
+    btn.setAttribute('aria-pressed', !!saved);
     btn.classList.toggle('is-saved', !!saved);
   }
   function fillFile(r) {
     state.openId = r.id;
+    const media = $('#fileMedia');
+    media.classList.remove('is-broken');
+    media.setAttribute('data-fallback', r.platform || '');
+    $('#fileImg').hidden = false;
     $('#fileImg').src = r.image;
     $('#fileImg').alt = r.title;
+    const hasUrl = /^https:\/\//.test(r.url || '');
+    ['#fileImgLink', '#fileOrigin'].forEach(sel => {
+      const a = $(sel);
+      if (hasUrl) { a.href = r.url; a.removeAttribute('aria-disabled'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+    });
+    $('#fileOrigin').hidden = !hasUrl;
+    $('#fileOriginLabel').textContent = hasUrl ? r.platform + '에서 원본 보기' : '';
     $('#fileCat').textContent = r.category + (r.ai ? ' · AI 제안' : '');
     $('#fileTitle').textContent = r.title;
     $('#fileDesc').textContent = r.desc;
-    $('#fileTags').innerHTML = r.tags.map(t => '<button type="button" class="chip" data-tag="' + esc(t) + '">' + esc(t) + '</button>').join('');
-    $('#filePalette').innerHTML = r.colors.map(c => '<i style="background:' + esc(c) + '" title="' + esc(c) + '"></i>').join('');
+    $('#fileTags').innerHTML = r.tags.map(t => '<button type="button" class="chip" data-tag="' + esc(t) + '">#' + esc(t) + '</button>').join('');
+    const colors = r.colors || [];
+    $('#filePalette').innerHTML = colors.map(c => '<i style="background:' + esc(c) + '" title="' + esc(c) + '"></i>').join('');
+    $('#filePaletteDt').hidden = !colors.length; $('#filePaletteDd').hidden = !colors.length;
+    $('#fileAuthor').innerHTML = /^https:\/\//.test(r.authorUrl || '')
+      ? '<a href="' + esc(r.authorUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(r.author) + '</a>'
+      : esc(r.author || '');
+    $('#fileDateDt').hidden = !r.date; $('#fileDateDd').hidden = !r.date;
+    $('#fileDateDd').textContent = r.date || '';
     const why = (state.aiResult && state.reasons[r.id]) || (r.ai && r.reason) || '';
     $('#fileReasonDt').hidden = !why; $('#fileReasonDd').hidden = !why;
     $('#fileReasonDd').textContent = why;
-    $('#fileSource').textContent = r.source;
+    $('#fileSource').innerHTML = hasUrl
+      ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + ' · ' + esc(r.url.replace(/^https:\/\/(www\.)?/, '')) + '</a>'
+      : esc(r.platform || '');
     $('#fileLicense').textContent = r.license;
-    $('#fileSimilar').innerHTML = ReferenceProvider.similar(r, 4).map(s =>
-      '<button type="button" data-open="' + esc(s.id) + '" aria-label="' + esc(s.title) + ' 열기"><img src="' + esc(s.image) + '" alt="" draggable="false"></button>').join('');
+    const more = ReferenceProvider.similar(r, 20);
+    $('#fileSimilar').innerHTML = more.map(s => cardHTML(s, { noReason: true })).join('');
+    $('#pinMore').hidden = !more.length;
     updateFileSaveButton();
-    const file = $('#file'), img = $('#fileImg');
-    file.style.animation = 'none'; img.style.animation = 'none';
-    void file.offsetWidth;
-    file.style.animation = ''; img.style.animation = '';
+    document.title = r.title + ' — ZIP';
+    loadGallery(r);
   }
-  function lockScroll() { document.body.style.overflow = (!$('#modal').hidden || !$('#settings').hidden) ? 'hidden' : ''; }
-  function openFile(id) {
-    const r = byId(id);
-    if (!r) return;
-    if (!state.openId) state.lastFocus = document.activeElement;
-    fillFile(r);
-    $('#modal').hidden = false;
-    lockScroll();
-    $('#modal').querySelector('.file__close').focus();
-  }
-  function closeFile() {
-    if ($('#modal').hidden) return;
-    $('#modal').hidden = true;
+  function route() {
+    const id = routeId();
+    const r = id ? byId(id) : null;
+    if (r) {
+      if (!state.openId) { state.gridScroll = window.scrollY; state.lastFocus = document.activeElement; }
+      fillFile(r);
+      $('#main').hidden = true;
+      $('#pin').hidden = false;
+      document.body.classList.add('is-pin');
+      window.scrollTo(0, 0);
+      $('#pinBack').focus({ preventScroll: true });
+      return;
+    }
+    if (id && !r) { state.navDepth = 0; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ } }
+    const was = state.openId;
     state.openId = null;
-    lockScroll();
-    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+    $('#pin').hidden = true;
+    $('#main').hidden = false;
+    document.body.classList.remove('is-pin');
+    document.title = state.baseTitle;
+    if (was) {
+      if (state.view === 'saved') { state.keepShown = state.shown; renderGrid(); }
+      else syncSaveButtons(was);
+      window.scrollTo(0, state.gridScroll || 0);
+      const back = document.querySelector('.card[data-id="' + was + '"] .card__open');
+      const target = back || state.lastFocus;
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }
   }
+  function lockScroll() { document.body.style.overflow = (!$('#settings').hidden || !$('#viewer').hidden || !$('#addDialog').hidden) ? 'hidden' : ''; }
 
   /* ---------- AI 설정 ---------- */
+  let settingsFocus = null;
   function openSettings() {
-    state.lastFocus = document.activeElement;
+    settingsFocus = document.activeElement;
     setSettingsStatus('');
     renderSettingsMode();
     $('#settings').hidden = false;
@@ -1136,24 +1201,242 @@ const REFERENCES = [
     detectBackend().then(renderSettingsMode);
   }
   function closeSettings() {
-    if ($('#settings').hidden) return;
+    if ($('#settings').hidden) return false;
     $('#settings').hidden = true;
     lockScroll();
-    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+    if (settingsFocus && settingsFocus.focus) settingsFocus.focus();
+    return true;
+  }
+
+  /* ---------- 원본 작업 정보 (/api/ref): 세부 이미지 · 링크로 추가 ---------- */
+  const NO_LICENSE = '별도 라이선스 표기 없음 · 저작권은 원작자에게 있음';
+  const REF_URL_RE = /^https?:\/\/(?:www\.)?(?:notefolio\.net\/[^/\s?#]+\/(\d{1,9})|behance\.net\/gallery\/(\d{1,12}))(?:[/?#]\S*)?$/i;
+  const refCache = {};   // 작업 주소 → 서버 응답(또는 진행 중인 Promise)
+  const httpsOnly = u => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
+  const refIdFromUrl = u => { const m = REF_URL_RE.exec(String(u || '').trim()); return m ? (m[1] ? 'nf-' + m[1] : 'be-' + m[2]) : ''; };
+
+  async function fetchRef(url) {
+    if (refCache[url] && !(refCache[url] instanceof Error)) return refCache[url];
+    if (!state.backend.refs) await detectBackend();
+    if (!state.backend.refs) { const e = new Error('offline'); e.offline = true; throw e; }
+    const p = (async () => {
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        const res = await fetch(API_BASE + '/api/ref?url=' + encodeURIComponent(url), { signal: ctrl.signal });
+        const j = await res.json().catch(() => null);
+        if (!res.ok || !j || !j.ok) throw new Error((j && j.error && j.error.message) || '원본 정보를 가져오지 못했어요 (' + res.status + ')');
+        return j.ref;
+      } finally { clearTimeout(t); }
+    })();
+    refCache[url] = p;
+    try { const data = await p; refCache[url] = data; return data; }
+    catch (e) { delete refCache[url]; throw e; }
+  }
+
+  // 서버 응답은 그대로 쓰지 않고 필요한 값만 검증해서 쓴다
+  function cleanImages(list) {
+    return (Array.isArray(list) ? list : []).map(x => ({ src: httpsOnly(x && x.src), width: Number(x && x.width) || 0, height: Number(x && x.height) || 0 }))
+      .filter(x => x.src).slice(0, 60);
+  }
+  function cleanUserRef(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = refIdFromUrl(raw.url);
+    if (!id || (raw.id && raw.id !== id)) return null;
+    const category = CATEGORIES.indexOf(raw.category) > 0 ? raw.category : '브랜딩';
+    return {
+      id: id, user: true, title: clip(raw.title, 80) || '제목 없는 작업', category: category,
+      tags: strList(raw.tags, 5).length ? strList(raw.tags, 5) : [category], desc: clip(raw.desc, 160), colors: [],
+      image: httpsOnly(raw.image), platform: raw.platform === 'Behance' ? 'Behance' : '노트폴리오',
+      url: String(raw.url).trim(), author: clip(raw.author, 40), authorUrl: httpsOnly(raw.authorUrl), date: clip(raw.date, 12),
+      license: clip(raw.license, 80) || NO_LICENSE
+    };
+  }
+
+  /* 상세 화면: 작업 이미지 */
+  let galleryImages = [];
+  function renderGallery(kind, data, r) {
+    const box = $('#pinGallery'), list = $('#galleryGrid'), note = $('#galleryNote');
+    box.hidden = false;
+    list.innerHTML = '';
+    galleryImages = [];
+    const origin = r && httpsOnly(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + '에서 원본 보기</a>' : '';
+    if (kind === 'loading') { $('#galleryCount').textContent = ''; note.innerHTML = '원본에서 작업 이미지를 불러오는 중이에요<span class="dots"><i></i><i></i><i></i></span>'; return; }
+    if (kind === 'none') { box.hidden = true; return; }
+    if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 ZIP 서버(node server.js)가 켜져 있을 때 원본에서 불러와요.' + origin; return; }
+    if (kind === 'error') { $('#galleryCount').textContent = ''; note.innerHTML = esc(data || '작업 이미지를 불러오지 못했어요.') + origin; return; }
+    galleryImages = cleanImages(data.images);
+    const total = Math.max(Number(data.total) || 0, galleryImages.length);
+    $('#galleryCount').textContent = galleryImages.length ? (total > galleryImages.length ? galleryImages.length + ' / ' + total + '장' : galleryImages.length + '장') : '';
+    if (!galleryImages.length) { note.innerHTML = '원본에서 보여 줄 수 있는 이미지가 없어요.' + origin; return; }
+    note.innerHTML = esc(r.author) + ' 작가의 ' + esc(r.platform) + ' 작업 이미지예요. 저작권은 원작자에게 있어요.' +
+      (total > galleryImages.length ? ' 나머지 ' + (total - galleryImages.length) + '장은 원본에서 볼 수 있어요.' : '') + origin;
+    list.innerHTML = galleryImages.map((g, i) => {
+      const tall = g.width && g.height / g.width > 2.2;
+      const ratio = g.width && !tall ? ' style="aspect-ratio:' + g.width + '/' + g.height + '"' : '';
+      return '<button type="button" class="gallery__item' + (tall ? ' is-tall' : '') + '"' + ratio + ' data-view-index="' + i + '" aria-label="' + (i + 1) + '번째 이미지 크게 보기">' +
+        '<img src="' + esc(g.src) + '" alt="' + esc(r.title) + ' 이미지 ' + (i + 1) + '" loading="lazy" referrerpolicy="no-referrer"' +
+        (g.width ? ' width="' + g.width + '" height="' + g.height + '"' : '') + ' draggable="false">' +
+        (tall ? '<span class="gallery__more">긴 이미지 · 눌러서 전체 보기</span>' : '') + '</button>';
+    }).join('');
+  }
+  async function loadGallery(r) {
+    const pre = DETAIL_IMAGES[r.id];
+    if (pre) {
+      renderGallery('ok', { total: pre.total, images: pre.list.map(([p, w, h]) => ({ src: NF_CDN + p + '.small?q=80&f=webp&t=crop&s=' + w + 'x' + h, width: w, height: h })) }, r);
+      return;
+    }
+    if (!REF_URL_RE.test(r.url || '')) { renderGallery('none'); return; }
+    if (/behance\.net/.test(r.url)) { renderGallery('error', 'Behance는 외부에서 작업 이미지를 가져오는 것을 막고 있어요.', r); return; }
+    renderGallery('loading', null, r);
+    try {
+      const data = await fetchRef(r.url);
+      if (state.openId !== r.id) return;
+      renderGallery('ok', data, r);
+    } catch (e) {
+      if (state.openId !== r.id) return;
+      renderGallery(e.offline ? 'offline' : 'error', e.offline ? null : e.message, r);
+    }
+  }
+
+  /* 이미지 크게 보기 */
+  let viewerIndex = 0, viewerFocus = null;
+  function showViewerImage() {
+    const g = galleryImages[viewerIndex];
+    if (!g) return;
+    const img = $('#viewerImg');
+    img.hidden = false;
+    $('#viewerStage').classList.remove('is-broken');
+    img.src = g.src;
+    img.alt = ($('#fileTitle').textContent || '') + ' 이미지 ' + (viewerIndex + 1);
+    $('#viewerCount').textContent = (viewerIndex + 1) + ' / ' + galleryImages.length;
+    $('#viewerPrev').disabled = viewerIndex === 0;
+    $('#viewerNext').disabled = viewerIndex === galleryImages.length - 1;
+    $('#viewerStage').scrollTop = 0;
+  }
+  function openViewer(i) {
+    if (!galleryImages.length) return;
+    viewerFocus = document.activeElement;
+    viewerIndex = Math.max(0, Math.min(i, galleryImages.length - 1));
+    const r = byId(state.openId);
+    $('#viewerOrigin').href = r && httpsOnly(r.url) ? r.url : '#';
+    $('#viewerCredit').textContent = r ? r.author + ' · ' + r.platform : '';
+    $('#viewer').hidden = false;
+    lockScroll();
+    showViewerImage();
+    $('#viewerClose').focus();
+  }
+  function closeViewer() {
+    if ($('#viewer').hidden) return false;
+    $('#viewer').hidden = true;
+    $('#viewerImg').removeAttribute('src');
+    lockScroll();
+    if (viewerFocus && viewerFocus.focus) viewerFocus.focus();
+    return true;
+  }
+  const stepViewer = d => { const n = viewerIndex + d; if (n >= 0 && n < galleryImages.length) { viewerIndex = n; showViewerImage(); } };
+
+  /* 링크로 추가 */
+  let addFocus = null, addDraft = null, addSeq = 0;
+  function setAddState(kind, msg) {
+    $('#addLoading').hidden = kind !== 'loading';
+    $('#addError').hidden = kind !== 'error';
+    $('#addPreview').hidden = kind !== 'preview';
+    $('#addSave').hidden = kind !== 'preview';
+    if (kind === 'error') $('#addError').textContent = msg;
+  }
+  async function openAdd(url) {
+    url = String(url || '').trim();
+    addFocus = document.activeElement;
+    $('#addDialog').hidden = false;
+    lockScroll();
+    $('#addUrl').textContent = url;
+    $('#addClose').focus();
+    const id = refIdFromUrl(url);
+    if (!id) { setAddState('error', '노트폴리오 작업 주소(notefolio.net/작가/번호)나 Behance 작업 주소(behance.net/gallery/번호)를 넣어 주세요.'); return; }
+    if (REF_MAP[id]) { addDraft = null; closeAdd(); save(id); openFile(id); return; }
+    const seq = ++addSeq;
+    setAddState('loading');
+    try {
+      const data = await fetchRef(url);
+      if (seq !== addSeq || $('#addDialog').hidden) return;
+      const draft = cleanUserRef({
+        url: data.url || url, title: data.title, platform: data.platform, author: data.author, authorUrl: data.authorUrl,
+        date: data.date, license: data.license, image: data.thumbnail || (data.images && data.images[0] && data.images[0].src),
+        tags: (data.categories || []).map(c => String(c).replace(/\s*디자인$/, '')), category: data.suggestedCategory
+      });
+      if (!draft) throw new Error('작업 정보를 읽지 못했어요.');
+      addDraft = draft;
+      $('#addImg').src = draft.image || '';
+      $('#addImg').alt = draft.title;
+      $('#addThumb').classList.toggle('is-broken', !draft.image);
+      $('#addTitle').textContent = draft.title;
+      $('#addBy').textContent = (draft.author || '작가 미상') + ' · ' + draft.platform + (draft.date ? ' · ' + draft.date : '');
+      $('#addLicense').textContent = draft.license;
+      $('#addCount').textContent = (data.images || []).length ? '작업 이미지 ' + data.images.length + '장' : '';
+      $('#addCategory').innerHTML = CATEGORIES.slice(1).map(c => '<option' + (c === draft.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+      setAddState('preview');
+      $('#addSave').focus();
+    } catch (e) {
+      if (seq !== addSeq) return;
+      setAddState('error', e.offline ? '링크로 추가하려면 ZIP 서버(node server.js)가 켜져 있어야 해요.' : e.message);
+    }
+  }
+  function closeAdd() {
+    if ($('#addDialog').hidden) return false;
+    addSeq++;
+    $('#addDialog').hidden = true;
+    lockScroll();
+    if (addFocus && addFocus.focus) addFocus.focus();
+    return true;
+  }
+  function confirmAdd() {
+    if (!addDraft) return;
+    const item = Object.assign({}, addDraft, { category: $('#addCategory').value });
+    if (CATEGORIES.indexOf(item.category) <= 0) item.category = '브랜딩';
+    registry[item.id] = item;
+    addDraft = null;
+    closeAdd();
+    if (isSaved(item.id)) { toast('이미 내 파일집에 있어요'); return; }
+    save(item.id);
+    $('#addInput').value = '';
+  }
+
+  /* ---------- 썸네일을 불러오지 못했을 때: 대체 카드 ---------- */
+  function onImgError(e) {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    const box = img.closest('.card__img, .pin__media, .gallery__item, .viewer__stage, .addref__thumb');
+    if (!box) return;
+    box.classList.add('is-broken');
+    img.hidden = true;
   }
 
   /* ---------- 이벤트 ---------- */
   function bind() {
+    document.addEventListener('error', onImgError, true);
     $('#searchForm').addEventListener('submit', e => {
       e.preventDefault();
+      const typed = $('#searchInput').value.trim();
+      if (REF_URL_RE.test(typed)) { $('#searchInput').value = ''; openAdd(typed); return; }
+      goGrid();
       if (state.view !== 'explore') setView('explore');
       runSearch($('#searchInput').value);
+      window.scrollTo({ top: 0 });
     });
-    $('#searchInput').addEventListener('input', e => { if (!e.target.value.trim() && state.query) runSearch(''); });
+    $('#searchInput').addEventListener('input', e => { if (!e.target.value.trim() && state.query && !state.openId) runSearch(''); });
 
+    $('#logo').addEventListener('click', e => {
+      e.preventDefault();
+      goGrid();
+      if (state.view !== 'explore') setView('explore');
+      window.scrollTo({ top: 0 });
+    });
     document.querySelector('.tabs').addEventListener('click', e => {
       const t = e.target.closest('.tab');
-      if (t) setView(t.getAttribute('data-view'));
+      if (!t) return;
+      goGrid();
+      setView(t.getAttribute('data-view'));
+      window.scrollTo({ top: 0 });
     });
     $('#chips').addEventListener('click', e => {
       const c = e.target.closest('[data-category]');
@@ -1166,20 +1449,21 @@ const REFERENCES = [
       runSearch(s.getAttribute('data-suggest'));
     });
 
+    // 카드: 저장 버튼은 저장만, 나머지는 링크(#ref-ID)가 상세로 이동
     const onGridClick = e => {
       const saveBtn = e.target.closest('[data-save-id]');
-      if (saveBtn) { e.stopPropagation(); toggleSave(saveBtn.getAttribute('data-save-id')); return; }
-      const card = e.target.closest('.card');
-      if (card && e.target.closest('.card__open')) openFile(card.getAttribute('data-id'));
-    };
-    const onGridKey = e => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const open = e.target.closest('.card__open');
-      if (!open) return;
+      if (saveBtn) { e.preventDefault(); toggleSave(saveBtn.getAttribute('data-save-id')); return; }
+      const link = e.target.closest('.card__open');
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
       e.preventDefault();
-      openFile(open.closest('.card').getAttribute('data-id'));
+      openFile(link.closest('.card').getAttribute('data-id'));
     };
-    ['#grid', '#recommendGrid'].forEach(sel => { $(sel).addEventListener('click', onGridClick); $(sel).addEventListener('keydown', onGridKey); });
+    ['#grid', '#recommendGrid', '#fileSimilar'].forEach(sel => { $(sel).addEventListener('click', onGridClick); });
+    $('#gridMoreBtn').addEventListener('click', showMore);
+    if ('IntersectionObserver' in window) {
+      const moreWatcher = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) showMore(); }, { rootMargin: '600px 0px' });
+      moreWatcher.observe($('#gridMore'));
+    }
 
     // 끌어서 저장
     const dock = $('#dock');
@@ -1204,17 +1488,34 @@ const REFERENCES = [
       const id = e.dataTransfer.getData('text/plain');
       if (byId(id)) save(id);
     });
-    dock.addEventListener('click', () => { setView('saved'); window.scrollTo({ top: 0 }); });
+    dock.addEventListener('click', () => { goGrid(); setView('saved'); window.scrollTo({ top: 0 }); });
 
-    // 파일(모달)
-    $('#modal').addEventListener('click', e => {
-      if (e.target.closest('[data-close]')) { closeFile(); return; }
-      const tag = e.target.closest('[data-tag]');
-      if (tag) { closeFile(); if (state.view !== 'explore') setView('explore'); runSearch(tag.getAttribute('data-tag')); window.scrollTo({ top: 0 }); return; }
-      const next = e.target.closest('[data-open]');
-      if (next) fillFile(byId(next.getAttribute('data-open')));
-    });
+    // 상세 화면
+    $('#pinBack').addEventListener('click', closeFile);
     $('#fileSave').addEventListener('click', () => { if (state.openId) toggleSave(state.openId); });
+    $('#fileTags').addEventListener('click', e => {
+      const tag = e.target.closest('[data-tag]');
+      if (!tag) return;
+      goGrid();
+      if (state.view !== 'explore') setView('explore');
+      runSearch(tag.getAttribute('data-tag'));
+      window.scrollTo({ top: 0 });
+    });
+    window.addEventListener('hashchange', () => { if (!routeId()) state.navDepth = 0; route(); });
+
+    // 작업 이미지 · 크게 보기
+    $('#galleryGrid').addEventListener('click', e => {
+      const b = e.target.closest('[data-view-index]');
+      if (b) openViewer(Number(b.getAttribute('data-view-index')));
+    });
+    $('#viewer').addEventListener('click', e => { if (e.target.closest('[data-close-viewer]')) closeViewer(); });
+    $('#viewerPrev').addEventListener('click', () => stepViewer(-1));
+    $('#viewerNext').addEventListener('click', () => stepViewer(1));
+
+    // 링크로 추가
+    $('#addForm').addEventListener('submit', e => { e.preventDefault(); openAdd($('#addInput').value); });
+    $('#addDialog').addEventListener('click', e => { if (e.target.closest('[data-close-add]')) closeAdd(); });
+    $('#addSave').addEventListener('click', confirmAdd);
 
     // AI 설정
     $('#settingsBtn').addEventListener('click', openSettings);
@@ -1227,16 +1528,23 @@ const REFERENCES = [
     });
     $('#aiBox').addEventListener('click', e => { if (e.target.closest('[data-open-settings]')) openSettings(); });
 
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSettings(); closeFile(); } });
+    document.addEventListener('keydown', e => {
+      if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }
+      if (e.key !== 'Escape') return;
+      if (closeViewer() || closeAdd() || closeSettings()) return;
+      if (state.openId && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) closeFile();
+    });
   }
 
   /* ---------- 시작 ---------- */
   state.saved = loadSaved();
+  document.body.setAttribute('data-view', state.view);
   renderExamples();
   renderChips();
   renderCounts();
   renderAiStatus();
   bind();
   renderGrid();
+  route();
   detectBackend();
 })();

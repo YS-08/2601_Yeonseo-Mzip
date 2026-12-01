@@ -5,42 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZIP — 디자인 레퍼런스 아카이브</title>
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar__inner">
-      <a class="logo" href="./index.html" aria-label="ZIP 홈">ZIP<span>집</span></a>
+      <a class="logo" id="logo" href="./index.html" aria-label="ZIP 홈">ZIP<span>집</span></a>
       <nav class="tabs" role="tablist" aria-label="보기 전환">
         <button class="tab is-active" role="tab" aria-selected="true" data-view="explore">탐색</button>
         <button class="tab" role="tab" aria-selected="false" data-view="saved">내 파일집<span class="count" id="savedCount">0</span></button>
       </nav>
+      <form class="search" id="searchForm" role="search">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="searchInput" type="search" placeholder="떠오르는 장면을 문장으로 적어 보세요 · 예: 비 오는 날 어울리는 조용한 카페 로고" aria-label="레퍼런스 검색 문장" autocomplete="off">
+        <button class="btn btn--ai btn--sm" type="submit">AI 검색</button>
+      </form>
       <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog">
-        <span class="dot" aria-hidden="true"></span><span id="settingsLabel">AI 연결 확인 중</span>
+        <span class="dot" aria-hidden="true"></span><span class="settings-btn__label" id="settingsLabel">AI 연결 확인 중</span>
       </button>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero" aria-labelledby="heroTitle">
-      <h1 id="heroTitle">떠오르는 장면을 그대로 적어 보세요. AI가 맞는 레퍼런스를 찾아줘요</h1>
-      <p>프로젝트 주제나 원하는 분위기를 문장으로 설명하면, AI가 의도를 해석해 관련 레퍼런스를 고르고 새로운 방향도 제안해요.</p>
-      <form class="search" id="searchForm" role="search">
-        <input id="searchInput" type="search" placeholder="예: 비 오는 날 어울리는 조용한 카페 로고" aria-label="레퍼런스 검색 문장" autocomplete="off">
-        <button class="btn" type="submit">AI 검색</button>
-      </form>
+  <main class="wrap wrap--wide" id="main">
+    <section class="intro" aria-labelledby="heroTitle">
+      <h1 id="heroTitle">문장으로 검색하면, AI가 의도를 읽고 레퍼런스를 골라줘요</h1>
       <div class="suggest" id="suggest" aria-label="추천 검색어"></div>
+    </section>
+
+    <section class="addref" aria-labelledby="addrefTitle">
+      <div class="addref__text">
+        <h2 class="addref__title" id="addrefTitle">링크로 레퍼런스 추가</h2>
+        <p>노트폴리오·Behance 작업 주소를 붙여 넣으면 제목·작가·라이선스·썸네일을 채워 저장해요.</p>
+      </div>
+      <form class="addref__form" id="addForm">
+        <input id="addInput" type="url" inputmode="url" placeholder="https://notefolio.net/작가/작업번호" aria-label="작업 주소" autocomplete="off" required>
+        <button class="btn btn--sm" type="submit">가져오기</button>
+      </form>
     </section>
 
     <section class="ai-box" id="aiBox" aria-live="polite" hidden></section>
 
     <section class="toolbar" aria-label="카테고리">
       <div class="chips" id="chips"></div>
-      <span class="result" id="resultCount" aria-live="polite"></span>
+      <span class="sr-only" id="resultCount" aria-live="polite"></span>
     </section>
 
     <section id="gridWrap">
       <div class="grid" id="grid"></div>
+      <div class="grid-more" id="gridMore" hidden><button class="btn btn--ghost btn--sm" id="gridMoreBtn" type="button">레퍼런스 더 보기</button></div>
       <div class="empty" id="empty" hidden>
         <strong id="emptyTitle"></strong>
         <span id="emptyDesc"></span>
@@ -50,13 +64,57 @@
     <section class="recommend" id="recommend" hidden>
       <h2 class="section-title">저장한 레퍼런스와 비슷한 무드</h2>
       <p class="section-desc">내 파일집에 담긴 레퍼런스의 키워드를 바탕으로 골랐어요.</p>
-      <div class="grid grid--recommend" id="recommendGrid"></div>
+      <div class="grid" id="recommendGrid"></div>
     </section>
   </main>
 
+  <!-- 레퍼런스 상세: 모달이 아닌 전체 화면 (주소 #ref-ID) -->
+  <section class="pin" id="pin" aria-labelledby="fileTitle" hidden>
+    <div class="pin__bar">
+      <button class="pin__back" id="pinBack" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>뒤로
+      </button>
+    </div>
+    <article class="pin__card">
+      <div class="pin__media" id="fileMedia"><a class="pin__imglink" id="fileImgLink" target="_blank" rel="noopener noreferrer" aria-label="원본 페이지에서 보기"><img id="fileImg" alt="" referrerpolicy="no-referrer"></a></div>
+      <div class="pin__info">
+        <div class="pin__head">
+          <p class="file__cat" id="fileCat"></p>
+          <div class="pin__actions">
+            <a class="btn btn--ghost" id="fileOrigin" target="_blank" rel="noopener noreferrer"><span id="fileOriginLabel">원본 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+            <button class="btn btn--save" type="button" id="fileSave" aria-pressed="false">내 파일집에 저장</button>
+          </div>
+        </div>
+        <h1 class="pin__title" id="fileTitle"></h1>
+        <p class="file__desc" id="fileDesc"></p>
+        <div class="tags" id="fileTags" aria-label="무드 태그로 다시 검색"></div>
+        <dl class="meta">
+          <dt>작가</dt><dd id="fileAuthor"></dd>
+          <dt>출처</dt><dd id="fileSource"></dd>
+          <dt id="fileDateDt">게시일</dt><dd id="fileDateDd"></dd>
+          <dt>라이선스</dt><dd id="fileLicense"></dd>
+          <dt id="filePaletteDt">색상</dt><dd id="filePaletteDd"><div class="palette" id="filePalette"></div></dd>
+          <dt id="fileReasonDt" hidden>추천 이유</dt><dd id="fileReasonDd" hidden></dd>
+        </dl>
+        <p class="pin__note">이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.</p>
+      </div>
+    </article>
+    <section class="pin__gallery" id="pinGallery" aria-labelledby="galleryTitle" hidden>
+      <div class="gallery__head">
+        <h2 class="section-title" id="galleryTitle">작업 이미지 <span class="gallery__count" id="galleryCount"></span></h2>
+        <p class="gallery__note" id="galleryNote" aria-live="polite"></p>
+      </div>
+      <div class="gallery" id="galleryGrid"></div>
+    </section>
+    <section class="pin__more" id="pinMore" aria-labelledby="pinMoreTitle">
+      <h2 class="section-title" id="pinMoreTitle">비슷한 무드 더 보기</h2>
+      <div class="grid" id="fileSimilar"></div>
+    </section>
+  </section>
+
   <footer class="footer">
-    <div class="wrap">
-      이 화면의 이미지는 프로토타입을 위해 만든 샘플입니다. 실제 서비스에서는 모든 레퍼런스에 출처와 저작권 정보를 함께 보여줍니다.
+    <div class="wrap wrap--wide">
+      레퍼런스 이미지와 저작권은 각 원작자에게 있습니다. ZIP은 이미지를 복제·저장하지 않고 노트폴리오·Behance의 공개 썸네일을 불러오며, 모든 작업은 원본 페이지로 연결됩니다. 'AI 제안' 카드는 AI가 만든 예시로 실제 작업이 아닙니다.
     </div>
   </footer>
 
@@ -66,38 +124,10 @@
     <small>여기에 끌어서 저장</small>
   </button>
 
-  <div class="modal" id="modal" hidden>
-    <div class="modal__backdrop" data-close></div>
-    <article class="file" id="file" role="dialog" aria-modal="true" aria-labelledby="fileTitle">
-      <div class="file__tab">레퍼런스</div>
-      <button class="file__close" type="button" data-close aria-label="닫기">×</button>
-      <div class="file__body">
-        <div class="file__media"><img id="fileImg" alt=""></div>
-        <div class="file__info">
-          <p class="file__cat" id="fileCat"></p>
-          <h2 id="fileTitle"></h2>
-          <p class="file__desc" id="fileDesc"></p>
-          <div class="tags" id="fileTags"></div>
-          <dl class="meta">
-            <dt>색상</dt><dd><div class="palette" id="filePalette"></div></dd>
-            <dt id="fileReasonDt" hidden>추천 이유</dt><dd id="fileReasonDd" hidden></dd>
-            <dt>출처</dt><dd id="fileSource"></dd>
-            <dt>저작권</dt><dd id="fileLicense"></dd>
-          </dl>
-          <div class="file__actions">
-            <button class="btn btn--sm" type="button" id="fileSave">내 파일집에 저장</button>
-          </div>
-          <h3 class="similar-title">비슷한 무드</h3>
-          <div class="similar" id="fileSimilar"></div>
-        </div>
-      </div>
-    </article>
-  </div>
-
   <div class="modal" id="settings" hidden>
     <div class="modal__backdrop" data-close-settings></div>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <button class="file__close" type="button" data-close-settings aria-label="닫기">×</button>
+      <button class="panel__close" type="button" data-close-settings aria-label="닫기">×</button>
       <h2 id="settingsTitle">AI 연결 상태</h2>
       <p class="panel__mode" id="settingsMode"></p>
       <p class="panel__warn">AI는 서비스 서버가 대신 호출해요. API 키는 서버(.env)에만 있고, 사용자가 입력하거나 이 브라우저에 저장되지 않아요.</p>
@@ -109,8 +139,48 @@
     </section>
   </div>
 
+  <!-- 작업 이미지 크게 보기 -->
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="작업 이미지 크게 보기" hidden>
+    <div class="viewer__bar">
+      <span class="viewer__count" id="viewerCount"></span>
+      <span class="viewer__credit" id="viewerCredit"></span>
+      <a class="viewer__origin" id="viewerOrigin" target="_blank" rel="noopener noreferrer">원본 보기 ↗</a>
+      <button class="viewer__btn" id="viewerClose" type="button" data-close-viewer aria-label="닫기">×</button>
+    </div>
+    <div class="viewer__stage" id="viewerStage"><img id="viewerImg" alt="" referrerpolicy="no-referrer"></div>
+    <button class="viewer__nav viewer__nav--prev" id="viewerPrev" type="button" aria-label="이전 이미지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="viewer__nav viewer__nav--next" id="viewerNext" type="button" aria-label="다음 이미지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+
+  <!-- 링크로 추가: 미리보기 -->
+  <div class="modal" id="addDialog" hidden>
+    <div class="modal__backdrop" data-close-add></div>
+    <section class="panel panel--add" role="dialog" aria-modal="true" aria-labelledby="addDialogTitle">
+      <button class="panel__close" id="addClose" type="button" data-close-add aria-label="닫기">×</button>
+      <h2 id="addDialogTitle">링크로 레퍼런스 추가</h2>
+      <p class="addref__url" id="addUrl"></p>
+      <p class="addref__loading" id="addLoading" role="status">원본에서 작업 정보를 읽는 중이에요<span class="dots"><i></i><i></i><i></i></span></p>
+      <p class="panel__status is-error" id="addError" role="alert" hidden></p>
+      <div class="addref__preview" id="addPreview" hidden>
+        <div class="addref__thumb" id="addThumb"><img id="addImg" alt="" referrerpolicy="no-referrer"></div>
+        <div class="addref__info">
+          <strong id="addTitle"></strong>
+          <span id="addBy"></span>
+          <span class="addref__license">라이선스 · <span id="addLicense"></span></span>
+          <span class="addref__count" id="addCount"></span>
+          <label class="addref__cat">분류 <select id="addCategory"></select></label>
+        </div>
+      </div>
+      <div class="panel__actions">
+        <button class="btn btn--ghost btn--sm" type="button" data-close-add>취소</button>
+        <button class="btn btn--save btn--sm" type="button" id="addSave" hidden>내 파일집에 저장</button>
+      </div>
+    </section>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="./refs-data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
