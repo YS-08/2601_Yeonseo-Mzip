@@ -633,3 +633,27 @@ body[data-view="saved"] .card:hover .card__save, body[data-view="saved"] .card:f
   .account__info li { grid-template-columns: 1fr; gap: 0; }
   .projects__sync { margin-top: -4px; }
 }
+
+/* ---------- 담을 곳 고르기 (저장 버튼 옆에 뜨는 창) ----------
+ * 독처럼 화면 위에 떠 있는 요소라 같은 얇은 그림자를 쓴다. 프로젝트 줄을 누르면 담기/빼기가 바뀌고 창이 닫힌다(✓ = 담겨 있음). */
+.picker { position: fixed; z-index: 45; width: 272px; max-width: calc(100vw - 24px); padding: 8px; border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-line), 0 4px 16px rgba(17, 17, 17, .08); animation: fade .15s ease both; }
+.picker__title { margin: 6px 8px 6px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.picker__list { display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+.picker__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text); font-size: 14px; font-weight: 600; text-align: left; }
+.picker__item:hover, .picker__item:focus-visible { background: var(--color-surface); outline: none; }
+.picker__item svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.picker__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker__n { flex: none; color: var(--color-text-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.picker__check { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--color-line-strong); }
+.picker__check svg { width: 12px; height: 12px; stroke-width: 3; opacity: 0; }
+.picker__item.is-on .picker__check { background: var(--color-ink); box-shadow: none; color: var(--color-on-ink); }
+.picker__item.is-on .picker__check svg { opacity: 1; }
+.picker__item--plain { color: var(--color-text-muted); font-weight: 500; }
+.picker__foot { display: flex; flex-direction: column; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--color-line); }
+.picker__foot:empty { display: none; }
+.picker__foot .picker__item { color: var(--color-text-muted); font-weight: 500; }
+.picker__foot .picker__item:hover { color: var(--color-text); }
+.picker__item--danger:hover { color: var(--color-error) !important; }
+.picker .newproj { padding: 4px; }
+.picker .newproj input { flex: 1; width: auto; min-width: 0; }
+.card__save.is-picking { opacity: 1 !important; }

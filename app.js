@@ -577,7 +577,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function loadProjects(o, ids) {
     const keep = new Set(ids);
     state.projects = (Array.isArray(o.projects) ? o.projects : []).filter(x => x && /^p[\w]{2,20}$/.test(x.id || '')).slice(0, 50).map(x => ({
-      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300),
+      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0,
       ids: (Array.isArray(x.ids) ? x.ids : []).filter((id, i, a) => keep.has(id) && a.indexOf(id) === i)
     }));
     state.notes = {};
@@ -1148,11 +1148,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const projectById = id => state.projects.filter(x => x.id === id)[0] || null;
   const activeProject = () => projectById(state.active);
   const inScope = id => { const p = activeProject(); return p ? p.ids.indexOf(id) !== -1 : isSaved(id); };
+  // 내 파일집 화면에서 보고 있는 곳(프로젝트·모든 저장)에 든 카드는 '빼기', 그 밖에는 '저장/저장됨'(누르면 담을 곳 고르기)
+  const removeMode = id => state.view === 'saved' && inScope(id);
   function saveBtnState(r) {
-    const on = inScope(r.id), p = activeProject();
-    const label = state.view === 'saved' && on ? (p ? '빼기' : '저장됨') : on ? '저장됨' : '저장';
-    const aria = r.title + (on ? (p ? ' ‘' + p.name + '’에서 빼기' : ' 저장 취소') : (p ? ' ‘' + p.name + '’에 담기' : ' 내 파일집에 저장'));
-    return { on: on, label: label, aria: aria };
+    const p = activeProject();
+    if (removeMode(r.id)) return { on: true, label: '빼기', aria: r.title + (p ? ' ‘' + p.name + '’에서 빼기' : ' 저장 취소') };
+    const on = isSaved(r.id);
+    return { on: on, label: on ? '저장됨' : '저장', aria: r.title + (on ? ' 담을 곳 바꾸기' : ' 내 파일집에 저장') };
   }
   const memoHTML = r => (state.view === 'saved' && state.notes[r.id] ? '<span class="card__memo">' + esc(state.notes[r.id]) + '</span>' : '');
   const refHref = id => '#' + ROUTE_PREFIX + encodeURIComponent(id);
@@ -1323,11 +1325,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     window.addEventListener('scroll', () => { if (!ticking && !reduceMotion()) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
   }
   function renderCounts() {
-    const p = activeProject();
     $('#savedCount').textContent = state.saved.length;
-    $('#dockCount').textContent = p ? p.ids.length : state.saved.length;
-    $('#dockLabel').textContent = p ? p.name : '내 파일집';
-    $('#dock').setAttribute('aria-label', p ? '내 파일집 열기 · 지금 담는 프로젝트 ' + p.name : '내 파일집 열기');
+    $('#dockCount').textContent = state.saved.length;
+    $('#dockLabel').textContent = '내 파일집';
+    $('#dock').setAttribute('aria-label', '내 파일집 열기');
   }
   function renderAiStatus() {
     const mode = chatMode();
@@ -1423,7 +1424,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!items.length) {
       if (saving && activeProject() && !savedBase().length) {
         $('#emptyTitle').textContent = qname(activeProject()) + ' 프로젝트가 비어 있어요';
-        $('#emptyDesc').textContent = '이 프로젝트를 고른 채로 탐색에서 저장하면 바로 여기에 담겨요. 레퍼런스 상세에서 여러 프로젝트에 나눠 담을 수도 있어요.';
+        $('#emptyDesc').textContent = '탐색에서 레퍼런스의 ‘저장’을 누르면 담을 프로젝트를 고를 수 있어요. 오른쪽 아래 파일집으로 끌어다 놓아도 돼요.';
       } else if (saving && !state.saved.length) {
         $('#emptyTitle').textContent = '아직 담은 레퍼런스가 없어요';
         $('#emptyDesc').textContent = '탐색에서 마음에 드는 레퍼런스를 저장하거나 오른쪽 아래 파일집으로 끌어다 놓아 보세요.';
@@ -1454,7 +1455,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
 
   /* ---------- 내 파일집: 프로젝트 ----------
-   *  '모든 저장' + 프로젝트 탭. 탭을 고르면 그 프로젝트가 '지금 담는 프로젝트'가 되어 탐색에서 저장하면 바로 담긴다.
+   *  '모든 저장' + 프로젝트 탭. 담을 곳은 저장할 때 고른다(담을 곳 고르기). 탭은 보는 곳만 바꾼다.
    *  프로젝트를 고르면 이름(눌러서 바꾸기)·방향 메모·방향 요약이 위에 열린다. */
   const FOLDER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   const PLUS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -1601,13 +1602,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     toastTimer = setTimeout(() => { el.className = 'toast'; }, 1800);
   }
   const qname = p => '‘' + (p.name.length > 14 ? p.name.slice(0, 14) + '…' : p.name) + '’';
-  // 저장: 내 파일집(모든 저장)에 넣고, 지금 담는 프로젝트가 있으면 거기에도 담는다
+  // 저장: 내 파일집(모든 저장)에 넣고, opts.project 가 있으면 그 프로젝트에도 담는다
   function save(id, opts) {
-    const p = activeProject(), was = isSaved(id);
+    const p = opts && opts.project, was = isSaved(id);
     if (p && p.ids.indexOf(id) !== -1) { toast('이미 ' + qname(p) + '에 있어요'); return; }
     if (!p && was) { toast('이미 내 파일집에 있어요'); return; }
     if (!was) state.saved.unshift(id);
-    if (p) p.ids.unshift(id);
+    if (p) { p.ids.unshift(id); p.used = Date.now(); }
     afterSaveChange(id);
     if (!(opts && opts.quiet)) toast(p ? qname(p) + '에 담았어요' : '내 파일집에 저장했어요', 'success');
     if (!was) trackPhotoUse(byId(id));
@@ -1624,7 +1625,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!p) return;
     const has = p.ids.indexOf(id) !== -1;
     if (on === has) return;
-    if (on) { if (!isSaved(id)) { state.saved.unshift(id); trackPhotoUse(byId(id)); } p.ids.unshift(id); }
+    if (on) { if (!isSaved(id)) { state.saved.unshift(id); trackPhotoUse(byId(id)); } p.ids.unshift(id); p.used = Date.now(); }
     else p.ids = p.ids.filter(x => x !== id);
     afterSaveChange(id);
     toast(on ? qname(p) + '에 담았어요' : qname(p) + '에서 뺐어요', on ? 'success' : '');
@@ -1633,7 +1634,84 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     persist(); renderCounts(); syncSaveButtons(id);
     if (state.view === 'saved' && !state.openId) { state.keepShown = state.shown; renderGrid(); }
   }
-  const toggleSave = id => { const p = activeProject(); if (inScope(id)) { if (p) setInProject(p, id, false); else unsave(id); } else save(id); };
+  // 내 파일집 화면의 '빼기': 보고 있는 프로젝트에서만 빼고, 모든 저장에서는 저장을 취소한다
+  function removeFromView(id) { const p = activeProject(); if (p) setInProject(p, id, false); else unsave(id); }
+  // 저장 버튼(카드·상세)·독에 놓기: 프로젝트가 있으면 담을 곳을 고르게 하고, 없으면 바로 저장(이미 저장돼 있으면 취소)한다
+  function chooseSave(id, anchor) {
+    if (!byId(id)) return;
+    if (state.projects.length) { openPicker(id, anchor); return; }
+    if (isSaved(id)) unsave(id); else save(id);
+  }
+
+  /* ---------- 담을 곳 고르기 ----------
+   *  최근에 담은 프로젝트가 위로 온다. ✓는 이미 담긴 곳. 줄을 누르면 담기/빼기가 바뀌고 창이 닫힌다.
+   *  아래에는 새 프로젝트 만들기(만들면서 담기), 저장된 레퍼런스면 '내 파일집에서 빼기'. */
+  const pick = { id: null, anchor: null, focus: null, adding: false };
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function pickerProjects() {
+    return state.projects.map((p, i) => ({ p: p, i: i })).sort((a, b) => (b.p.used || 0) - (a.p.used || 0) || a.i - b.i).map(x => x.p);
+  }
+  function renderPicker() {
+    const id = pick.id, saved = isSaved(id);
+    $('#pickerList').innerHTML = pickerProjects().map(p => {
+      const on = p.ids.indexOf(id) !== -1;
+      return '<button type="button" class="picker__item' + (on ? ' is-on' : '') + '" data-pick="' + esc(p.id) + '" aria-pressed="' + on + '">' + FOLDER_SVG +
+        '<span class="picker__name">' + esc(p.name) + '</span><span class="picker__n">' + p.ids.length + '</span><span class="picker__check">' + CHECK_SVG + '</span></button>';
+    }).join('') + (saved ? '' : '<button type="button" class="picker__item picker__item--plain" data-pick="">' + FOLDER_SVG.replace('<svg', '<svg style="opacity:.5"') + '<span class="picker__name">프로젝트 없이 저장</span></button>');
+    $('#pickerFoot').innerHTML = (pick.adding ? newProjectForm('pick') : '<button type="button" class="picker__item" data-pick-new>' + PLUS_SVG + '<span class="picker__name">새 프로젝트 만들어 담기</span></button>') +
+      (saved ? '<button type="button" class="picker__item picker__item--danger" data-pick-remove><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="picker__name">내 파일집에서 빼기</span></button>' : '');
+  }
+  function placePicker() {
+    const el = $('#picker'), a = pick.anchor;
+    if (el.hidden) return;
+    if (!a || !a.isConnected) { closePicker(false); return; }
+    const r = a.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight;
+    if (r.bottom < 0 || r.top > vh) { closePicker(false); return; }
+    const left = Math.max(12, Math.min(r.right - w, vw - w - 12));
+    const below = vh - r.bottom;
+    let top = below >= h + 12 || below >= r.top ? r.bottom + 6 : r.top - h - 6;
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+  }
+  function openPicker(id, anchor) {
+    if (pick.anchor) pick.anchor.classList.remove('is-picking');
+    pick.id = id; pick.anchor = anchor; pick.adding = false;
+    anchor.classList.add('is-picking');           // 창이 열려 있는 동안 버튼이 사라지지 않게
+    pick.focus = document.activeElement;
+    renderPicker();
+    $('#picker').hidden = false;
+    placePicker();
+    const first = $('#picker .picker__item');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closePicker(restore) {
+    const el = $('#picker');
+    if (el.hidden) return false;
+    el.hidden = true;
+    pick.adding = false;
+    if (pick.anchor) pick.anchor.classList.remove('is-picking');
+    if (restore !== false && pick.focus && pick.focus.isConnected && pick.focus.focus) pick.focus.focus({ preventScroll: true });
+    pick.id = null; pick.anchor = null;
+    return true;
+  }
+  function onPick(e) {
+    const id = pick.id;
+    if (!id) return;
+    if (e.target.closest('[data-newproj-cancel]')) { pick.adding = false; renderPicker(); placePicker(); return; }
+    if (e.target.closest('[data-pick-new]')) {
+      pick.adding = true; renderPicker(); placePicker();
+      const f = $('#picker [data-newproj] input'); if (f) f.focus();
+      return;
+    }
+    if (e.target.closest('[data-pick-remove]')) { closePicker(); unsave(id); return; }
+    const b = e.target.closest('[data-pick]');
+    if (!b) return;
+    const pid = b.getAttribute('data-pick');
+    closePicker();
+    if (!pid) { save(id); return; }
+    const p = projectById(pid);
+    setInProject(p, id, !(p && p.ids.indexOf(id) !== -1));
+  }
 
   /* ---------- 화면 전환 / 검색 / 카테고리 ---------- */
   function setView(view) {
@@ -1717,8 +1795,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
   function updateFileSaveButton() {
     const btn = $('#fileSave');
-    const saved = state.openId && inScope(state.openId), p = activeProject();
-    btn.textContent = p ? (saved ? qname(p) + '에 담김' : qname(p) + '에 담기') : (saved ? '저장됨' : '내 파일집에 저장');
+    const saved = state.openId && isSaved(state.openId);
+    btn.textContent = saved ? '저장됨' : '내 파일집에 저장';
     btn.setAttribute('aria-pressed', !!saved);
     btn.classList.toggle('is-saved', !!saved);
   }
@@ -1790,6 +1868,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function route() {
     flushNote();
+    closePicker(false);
     const id = routeId();
     const r = id ? byId(id) : null;
     if (r) {
@@ -2163,7 +2242,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#addClose').focus();
     const id = refIdFromUrl(url);
     if (!id) { setAddState('error', '노트폴리오 작업 주소(notefolio.net/작가/번호)나 Behance 작업 주소(behance.net/gallery/번호)를 넣어 주세요.'); return; }
-    if (REF_MAP[id]) { addDraft = null; closeAdd(); save(id); openFile(id); return; }
+    if (REF_MAP[id]) { addDraft = null; closeAdd(); save(id, { project: state.view === 'saved' ? activeProject() : null }); openFile(id); return; }
     const seq = ++addSeq;
     setAddState('loading');
     try {
@@ -2223,8 +2302,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     registry[item.id] = item;
     addDraft = null;
     closeAdd();
-    if (isSaved(item.id)) { toast('이미 내 파일집에 있어요'); return; }
-    save(item.id);
+    // 내 파일집에서 프로젝트를 보고 있었다면 그 프로젝트에도 담는다
+    const intoProject = state.view === 'saved' ? activeProject() : null;
+    if (isSaved(item.id) && !intoProject) { toast('이미 내 파일집에 있어요'); return; }
+    save(item.id, { project: intoProject });
     $('#addInput').value = '';
   }
 
@@ -2290,7 +2371,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     // 카드: 저장 버튼은 저장만, 나머지는 링크(#ref-ID)가 상세로 이동
     const onGridClick = e => {
       const saveBtn = e.target.closest('[data-save-id]');
-      if (saveBtn) { e.preventDefault(); toggleSave(saveBtn.getAttribute('data-save-id')); return; }
+      if (saveBtn) {
+        e.preventDefault();
+        const id = saveBtn.getAttribute('data-save-id');
+        if (removeMode(id)) removeFromView(id); else chooseSave(id, saveBtn);
+        return;
+      }
       const link = e.target.closest('.card__open');
       if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
       e.preventDefault();
@@ -2324,7 +2410,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       e.preventDefault();
       dock.classList.remove('is-over');
       const id = e.dataTransfer.getData('text/plain');
-      if (byId(id)) save(id);
+      if (byId(id)) chooseSave(id, dock);
     });
     dock.addEventListener('click', () => { goGrid(); setView('saved'); window.scrollTo({ top: 0 }); });
 
@@ -2357,7 +2443,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         const pr = createProject(f.querySelector('input').value);
         newProjectAt = '';
         if (where === 'keep' && state.openId) { setInProject(pr, state.openId, true); renderKeep(); }
-        else { setActiveProject(pr.id); toast(qname(pr) + ' 프로젝트를 만들었어요 · 탐색에서 저장하면 여기에 담겨요', 'success'); }
+        else { setActiveProject(pr.id); toast(qname(pr) + ' 프로젝트를 만들었어요 · 저장할 때 이 프로젝트를 고를 수 있어요', 'success'); }
       });
       $(sel).addEventListener('keydown', e => {
         if (e.key === 'Escape' && e.target.closest('[data-newproj]')) { e.preventDefault(); e.stopPropagation(); closeNewProject(); }
@@ -2389,7 +2475,27 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
     // 상세 화면
     $('#pinBack').addEventListener('click', closeFile);
-    $('#fileSave').addEventListener('click', () => { if (state.openId) toggleSave(state.openId); });
+    $('#fileSave').addEventListener('click', e => { if (state.openId) chooseSave(state.openId, e.currentTarget); });
+    // 담을 곳 고르기: 바깥을 누르면 닫고, 스크롤·창 크기가 바뀌면 버튼을 따라간다
+    $('#picker').addEventListener('click', onPick);
+    $('#picker').addEventListener('submit', e => {
+      const f = e.target.closest('[data-newproj]');
+      if (!f || !pick.id) return;
+      e.preventDefault();
+      const id = pick.id, pr = createProject(f.querySelector('input').value);
+      closePicker();
+      setInProject(pr, id, true);
+      if (state.view === 'saved') renderProjects();
+    });
+    $('#picker').addEventListener('keydown', e => {
+      if (e.key === 'Escape' && e.target.closest('[data-newproj]')) { e.preventDefault(); e.stopPropagation(); pick.adding = false; renderPicker(); placePicker(); const b = $('#picker [data-pick-new]'); if (b) b.focus(); }
+    });
+    document.addEventListener('pointerdown', e => {
+      if ($('#picker').hidden || e.target.closest('#picker') || (pick.anchor && pick.anchor.contains(e.target))) return;
+      closePicker(false);
+    }, true);
+    window.addEventListener('scroll', placePicker, { passive: true });
+    window.addEventListener('resize', placePicker);
     $('#fileTags').addEventListener('click', e => {
       const tag = e.target.closest('[data-tag]');
       if (!tag) return;
@@ -2447,7 +2553,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     document.addEventListener('keydown', e => {
       if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (e.key !== 'Escape') return;
-      if (skipLoading() || closeViewer() || closeAdd() || closeSettings() || closeAccount()) return;
+      if (closePicker() || skipLoading() || closeViewer() || closeAdd() || closeSettings() || closeAccount()) return;
       if (state.openId && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) closeFile();
     });
   }
