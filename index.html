@@ -7,7 +7,7 @@
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./style.css?v=20261214c">
+  <link rel="stylesheet" href="./style.css?v=20261214d">
   <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
   <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
@@ -16,7 +16,7 @@
     <div class="reveal__bg"></div>
     <div class="reveal__shift"><div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub"><span class="reveal__sub-s">집</span><span class="reveal__sub-b">집</span></span></div></div>
   </div>
-  <script src="./intro.js?v=20261214c"></script>
+  <script src="./intro.js?v=20261214d"></script>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="ZIP 홈">ZIP<span>집</span></a>
@@ -24,7 +24,8 @@
         <button class="tab is-active" role="tab" aria-selected="true" data-view="explore">탐색</button>
         <button class="tab" role="tab" aria-selected="false" data-view="saved">내 파일집<span class="count" id="savedCount">0</span></button>
       </nav>
-      <form class="search" id="searchForm" role="search">
+      <!-- 상단 검색: 첫 화면(가운데 검색)이 위로 지나가면 이 자리에 나타나 고정된다 -->
+      <form class="search search--top" id="searchForm" role="search">
         <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="searchInput" type="search" placeholder="떠오르는 장면을 문장으로 적어 보세요 · 예: 비 오는 날 어울리는 조용한 카페 로고" aria-label="레퍼런스 검색 문장" autocomplete="off">
         <button class="btn btn--ai btn--sm" type="submit">AI 검색</button>
@@ -36,10 +37,21 @@
   </header>
 
   <main class="wrap wrap--wide" id="main">
-    <section class="intro" aria-labelledby="heroTitle">
-      <h1 id="heroTitle">문장으로 검색하면, AI가 의도를 읽고 레퍼런스를 골라줘요</h1>
-      <div class="suggest" id="suggest" aria-label="추천 검색어"></div>
+    <!-- 첫 화면: 가운데 안내 문장과 검색, 뒤쪽에 예시 검색어. 아래로 내리면 분류와 레퍼런스가 이어진다 -->
+    <section class="hero" id="hero" aria-labelledby="heroTitle">
+      <div class="hero__words" id="suggest" aria-label="예시 검색어 (누르면 바로 검색해요)"></div>
+      <div class="hero__center">
+        <h1 class="hero__title" id="heroTitle">문장으로 검색하면,<br>AI가 의도를 읽고 레퍼런스를 골라줘요</h1>
+        <form class="search search--hero" id="heroForm" role="search">
+          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="heroInput" type="search" placeholder="떠오르는 장면을 문장으로 적어 보세요" aria-label="레퍼런스 검색 문장" autocomplete="off">
+          <button class="btn btn--ai" type="submit">AI 검색</button>
+        </form>
+        <p class="hero__hint">예: 비 오는 날 어울리는 조용한 카페 로고 · 작업 주소를 붙여 넣으면 내 파일집에 담을 수 있어요</p>
+      </div>
+      <a class="hero__more" href="#browse">레퍼런스 둘러보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
     </section>
+    <div class="browse-anchor" id="browse" aria-hidden="true"></div>
 
     <section class="addref" aria-labelledby="addrefTitle">
       <div class="addref__text">
@@ -196,9 +208,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./refs-data.js?v=20261214c"></script>
+  <script src="./refs-data.js?v=20261214d"></script>
   <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
   <script src="./api/refs.js"></script>
-  <script src="./app.js?v=20261214c"></script>
+  <script src="./app.js?v=20261214d"></script>
 </body>
 </html>

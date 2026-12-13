@@ -63,7 +63,8 @@
       play(logo, [{ transform: 'none' }, { transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + s + ')' }], { duration: 640, easing: MOVE });
       play(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 120, easing: 'linear' });
       const rise = Array.prototype.slice.call(document.querySelectorAll('.topbar__inner > :not(.logo)'))
-        .concat([document.getElementById('main'), document.querySelector('.dock')]).filter(Boolean);
+        .concat([document.getElementById('main'), document.querySelector('.dock')])
+        .filter(el => el && getComputedStyle(el).visibility !== 'hidden');   // 첫 화면에서 숨겨 둔 상단 검색은 올리지 않는다
       // 로고가 대부분 올라간 뒤에 내용이 올라오게 해서 둘이 겹쳐 보이지 않게 한다
       rise.forEach((el, i) => play(el, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 820, delay: 320 + i * 60, easing: OUT }));
       timers.push(setTimeout(finish, 320 + rise.length * 60 + 820));

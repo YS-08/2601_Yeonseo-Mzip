@@ -93,12 +93,35 @@ img { display: block; max-width: 100%; }
 .settings-btn.is-on .dot { background: var(--color-success); }
 
 /* ---------- 탐색 첫머리 (짧은 안내 + 예시 검색어) ---------- */
-.intro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 32px 0 8px; }
-.intro h1 { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; }
-body[data-view="saved"] .intro { display: none; }
-.suggest { display: flex; flex-wrap: wrap; gap: 6px; }
-.suggest .chip { color: var(--color-text-muted); }
-.suggest .chip:hover { color: var(--color-text); }
+/* ---------- 첫 화면 (hero) ----------
+ * 화면 한가득 흰 바탕, 가운데 안내 문장 + 큰 검색. 예시 검색어는 그 뒤에 옅은 글자로 흩어 둔다(누르면 바로 검색).
+ * 아래로 내리면 분류·레퍼런스가 이어지고, 가운데 검색이 화면 위로 지나가면 상단 바에 검색이 나타나 고정된다. */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100svh - var(--topbar-h)); margin: 0 -32px; padding: 48px 32px 96px; overflow: hidden; }
+body[data-view="saved"] .hero { display: none; }
+.hero__center { position: relative; z-index: 1; width: min(760px, 100%); text-align: center; }
+.hero__title { margin: 0 0 32px; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.3; font-weight: 700; letter-spacing: -0.035em; }
+.search--hero { width: 100%; max-width: none; height: 64px; padding: 6px 6px 6px 20px; gap: 8px; border-radius: 12px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.search--hero:hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.search--hero:focus-within { box-shadow: inset 0 0 0 2px var(--color-ink); }
+.search--hero .search__icon { width: 22px; height: 22px; }
+.search--hero input { height: 52px; font-size: 17px; }
+.search--hero .btn { height: 52px; padding: 0 24px; border-radius: 8px; font-size: 16px; }
+.hero__hint { margin: 16px 0 0; color: var(--color-text-muted); font-size: 13px; }
+/* 예시 검색어: 배경처럼 옅게. 가운데(제목·검색)는 비워 두고 둘레에 놓는다. 위치는 app.js 가 정한다 */
+.hero__words { position: absolute; inset: 0; }
+.hero__word { position: absolute; left: var(--x); top: var(--y); font-size: var(--fs); padding: 4px 6px; border: 0; background: none; color: #B8B8B8; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; transform: translate(-50%, -50%); transition: color .15s; }
+.hero__word:hover, .hero__word:focus-visible { color: var(--color-text); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@media (max-width: 1279px) { .hero__word--wide { display: none; } }
+@media (max-width: 720px) { .hero__word { left: var(--mx); top: var(--my); font-size: 14px; } }
+.hero__more { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.hero__more:hover { color: var(--color-text); }
+.hero__more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.browse-anchor { scroll-margin-top: var(--topbar-h); }
+/* 검색 중(결과가 아직 없을 때)에도 결과 자리로 내려갈 수 있게 아래 공간을 확보한다 */
+body[data-view="explore"] #gridWrap { min-height: calc(100vh - var(--topbar-h) - 120px); }
+/* 상단 검색: 첫 화면에 있을 때는 숨기고, 가운데 검색이 지나가면(.is-docked) 나타난다. 내 파일집·상세에서는 늘 보인다 */
+.search--top { transition: opacity .2s, transform .2s var(--ease), visibility 0s; }
+body:not(.is-docked) .search--top { opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none; transition: opacity .2s, transform .2s var(--ease), visibility 0s .2s; }
 
 /* ---------- 버튼 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--color-ink); color: var(--color-on-ink); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background .15s, box-shadow .15s; }
@@ -350,21 +373,30 @@ body.is-dragging .dock small { display: inline; }
   .pin__imglink { position: static; }
 }
 @media (max-width: 720px) {
-  :root { --topbar-h: 108px; }
+  /* 모바일 상단 바는 한 줄(56px). 상단 검색은 그 아래 줄에 겹쳐 나타난다(.is-docked) — 첫 화면에서는 줄 자체가 없다 */
+  :root { --topbar-h: 56px; --dock-h: 60px; }
   .wrap { padding: 0 16px; }
   .wrap--wide { padding: 0 16px; }
-  .topbar__inner { height: auto; flex-wrap: wrap; padding: 8px 16px 12px; gap: 8px; }
+  .topbar__inner { height: var(--topbar-h); padding: 0 16px; gap: 8px; }
   .tabs { margin-left: auto; }
   .tab { height: 36px; padding: 0 10px; }
   .settings-btn { width: 36px; height: 36px; }
-  .search { order: 3; flex: 1 1 100%; width: 100%; max-width: none; height: 44px; padding-left: 12px; }
-  .search .btn { height: 36px; padding: 0 12px; }
-  .intro { padding-top: 20px; }
-  .intro h1 { font-size: 18px; }
+  .search--top { position: absolute; z-index: 1; top: calc(100% + 8px); left: 16px; right: 16px; width: auto; max-width: none; height: 44px; margin: 0; padding-left: 12px; }
+  .search--top .btn { height: 36px; padding: 0 12px; }
+  body.is-docked .topbar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--dock-h); background: var(--color-bg); border-bottom: 1px solid var(--color-line); }
+  body.is-docked .toolbar { top: calc(var(--topbar-h) + var(--dock-h)); }
+  body[data-view="saved"] #main, body.is-pin .pin { padding-top: calc(var(--dock-h) + 8px); }
+  .browse-anchor { scroll-margin-top: calc(var(--topbar-h) + var(--dock-h)); }
+  .hero { margin: 0 -16px; padding: 32px 16px 88px; }
+  .hero__title { margin-bottom: 24px; font-size: 22px; }
+  .search--hero { height: 56px; padding: 4px 4px 4px 14px; }
+  .search--hero input { height: 48px; font-size: 16px; }
+  .search--hero .btn { height: 48px; padding: 0 16px; font-size: 15px; }
+  .hero__hint { font-size: 12px; }
   .toolbar { padding: 12px 0; }
-  .suggest, .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
-  .suggest::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
-  .suggest .chip, .chip { flex: none; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
   .card__img { border-radius: 6px; }
   .card__cap { padding-top: 8px; }

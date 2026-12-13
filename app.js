@@ -903,9 +903,48 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const have = MOOD_NAMES.filter(m => pool.some(p => p.mood === m));
     box.innerHTML = ['', ...have].map(m => '<button type="button" class="chip chip--sm' + (m === state.mood ? ' is-active' : '') + '" data-mood="' + esc(m) + '" aria-pressed="' + (m === state.mood) + '">' + esc(m || '모든 무드') + '</button>').join('');
   }
+  /* 첫 화면 배경의 예시 검색어 — 가운데(제목·검색)를 비우고 둘레에 흩어 둔다.
+   *  [문장, 가로%, 세로%, 글자 크기, 보이는 화면('all' | 'wide': 넓은 화면에서만), 모바일 가로%, 모바일 세로%] */
+  const HERO_WORDS = [
+    ['비 오는 날 어울리는 조용한 카페 로고', 20, 16, 17, 'all', 30, 9],
+    ['레트로한 느낌의 재즈 공연 포스터', 76, 12, 19, 'all', 68, 15],
+    ['미니멀한 핀테크 앱 화면', 48, 6, 15, 'wide'],
+    ['20대 여성 타깃의 컬러풀한 뷰티 앱 화면', 13, 40, 15, 'wide'],
+    ['친환경 제품 패키지, 자연스럽고 미니멀하게', 86, 36, 15, 'wide'],
+    ['몽환적인 파스텔 톤 일러스트', 84, 62, 17, 'wide'],
+    ['흑백 타이포그래피 전시 포스터', 14, 72, 18, 'all', 34, 82],
+    ['따뜻한 베이커리 브랜딩', 30, 88, 16, 'all', 70, 89],
+    ['대담한 그래픽의 음악 페스티벌', 72, 84, 16, 'wide'],
+    ['손글씨 레터링 로고', 90, 90, 15, 'wide']
+  ];
   function renderExamples() {
-    $('#suggest').innerHTML = EXAMPLES.map(s =>
-      '<button type="button" class="chip" data-suggest="' + esc(s) + '">' + esc(s) + '</button>').join('');
+    $('#suggest').innerHTML = HERO_WORDS.map(w =>
+      '<button type="button" class="hero__word' + (w[4] === 'wide' ? ' hero__word--wide' : '') + '" data-suggest="' + esc(w[0]) + '" style="--x:' + w[1] + '%;--y:' + w[2] + '%;--fs:' + w[3] + 'px' +
+      (w[5] != null ? ';--mx:' + w[5] + '%;--my:' + w[6] + '%' : '') + '">' + esc(w[0]) + '</button>').join('');
+  }
+  /* 상단 검색 고정: 가운데 검색이 상단 바 뒤로 지나가면 상단 바에 검색을 보인다. 내 파일집·상세에서는 늘 보인다 */
+  let heroSearchVisible = true;
+  function updateDock() {
+    const docked = state.view !== 'explore' || !!state.openId || !heroSearchVisible;
+    document.body.classList.toggle('is-docked', docked);
+  }
+  function watchHero() {
+    const form = $('#heroForm');
+    if (!('IntersectionObserver' in window) || !form) { heroSearchVisible = false; updateDock(); return; }
+    const make = () => new IntersectionObserver(entries => {
+      entries.forEach(en => { heroSearchVisible = en.isIntersecting; });
+      updateDock();
+    }, { rootMargin: '-' + (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'), 10) || 64) + 'px 0px 0px 0px' });
+    let io = make();
+    io.observe(form);
+    window.addEventListener('resize', () => { io.disconnect(); io = make(); io.observe(form); });
+  }
+  // 검색 입력은 가운데·상단 두 곳이라 내용을 맞춰 둔다
+  function setSearchText(v) { $('#searchInput').value = v; $('#heroInput').value = v; }
+  // 검색을 시작하면 결과(AI 해석·분류·레퍼런스)가 보이는 곳으로 부드럽게 내려간다
+  function showResults() {
+    const a = $('#browse');
+    if (a && state.view === 'explore' && !state.openId) a.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   function renderCounts() {
     $('#savedCount').textContent = state.saved.length;
@@ -1068,11 +1107,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     });
     renderMoodChips();
     renderGrid();
+    updateDock();
   }
   async function runSearch(q) {
     q = q.trim();
     state.query = q;
-    $('#searchInput').value = q;
+    setSearchText(q);
     const seq = ++searchSeq;
     state.category = state.category === PHOTO_CAT && state.view === 'explore' ? PHOTO_CAT : ALL;   // 사진·무드에서 검색하면 그 자리에서 결과를 본다
     state.mood = '';
@@ -1213,6 +1253,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       $('#main').hidden = true;
       $('#pin').hidden = false;
       document.body.classList.add('is-pin');
+      updateDock();
       window.scrollTo(0, 0);
       $('#pinBack').focus({ preventScroll: true });
       return;
@@ -1223,6 +1264,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#pin').hidden = true;
     $('#main').hidden = false;
     document.body.classList.remove('is-pin');
+    updateDock();
     document.title = state.baseTitle;
     if (was) {
       if (state.view === 'saved') { state.keepShown = state.shown; renderGrid(); }
@@ -1654,16 +1696,22 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* ---------- 이벤트 ---------- */
   function bind() {
     document.addEventListener('error', onImgError, true);
-    $('#searchForm').addEventListener('submit', e => {
+    const submitSearch = (e, input) => {
       e.preventDefault();
-      const typed = $('#searchInput').value.trim();
-      if (REF_URL_RE.test(typed)) { $('#searchInput').value = ''; openAdd(typed); return; }
+      const typed = input.value.trim();
+      if (REF_URL_RE.test(typed)) { setSearchText(''); openAdd(typed); return; }
       goGrid();
       if (state.view !== 'explore') setView('explore');
-      runSearch($('#searchInput').value);
-      window.scrollTo({ top: 0 });
-    });
-    $('#searchInput').addEventListener('input', e => { if (!e.target.value.trim() && state.query && !state.openId) runSearch(''); });
+      runSearch(input.value);
+      if (typed) showResults(); else window.scrollTo({ top: 0 });
+    };
+    $('#searchForm').addEventListener('submit', e => submitSearch(e, $('#searchInput')));
+    $('#heroForm').addEventListener('submit', e => submitSearch(e, $('#heroInput')));
+    ['#searchInput', '#heroInput'].forEach(sel => $(sel).addEventListener('input', e => {
+      const v = e.target.value;
+      (sel === '#searchInput' ? $('#heroInput') : $('#searchInput')).value = v;
+      if (!v.trim() && state.query && !state.openId) runSearch('');
+    }));
 
     $('#logo').addEventListener('click', e => {
       e.preventDefault();
@@ -1687,6 +1735,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (!s) return;
       if (state.view !== 'explore') setView('explore');
       runSearch(s.getAttribute('data-suggest'));
+      showResults();
     });
 
     // 카드: 저장 버튼은 저장만, 나머지는 링크(#ref-ID)가 상세로 이동
@@ -1798,5 +1847,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   bind();
   renderGrid();
   route();
+  watchHero();
+  updateDock();
   detectBackend();
 })();
