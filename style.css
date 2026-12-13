@@ -120,8 +120,13 @@ a.btn { text-decoration: none; }
 .chip:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .chip.is-active { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; font-weight: 600; }
 
-.toolbar { position: sticky; top: var(--topbar-h); z-index: 10; display: flex; align-items: center; gap: 12px; padding: 16px 0; background: var(--color-bg); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar { position: sticky; top: var(--topbar-h); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; background: var(--color-bg); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* 완성된 작업 분류와 '사진·무드' 사이의 얇은 구분선 */
+.chips__sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--color-line-strong); }
+.chips--moods { flex: 1 1 100%; }
+.chip--sm { height: 30px; padding: 0 12px; font-size: 12px; }
+.photo-note { margin: -4px 0 12px; color: var(--color-text-muted); font-size: 13px; }
 
 /* ---------- 레퍼런스 카드 (같은 비율의 균일한 격자) ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 32px 24px; padding: 8px 0 64px; }
@@ -146,6 +151,13 @@ a.btn { text-decoration: none; }
 .card__likes svg { width: 12px; height: 12px; fill: currentColor; }
 .card__reason { margin-top: 4px; color: var(--color-ai); font-size: 12px; line-height: 1.45; }
 .card__badge { position: absolute; top: 10px; left: 10px; padding: 0 8px; border-radius: var(--radius-sm); background: var(--color-ai); color: var(--color-on-ink); font-size: 11px; font-weight: 700; line-height: 22px; pointer-events: none; }
+/* 노트폴리오 에디터 추천(Pick): 의미 색 없이 ink로 */
+.card__badge--pick { background: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 사진 카드: 작가·Unsplash 표기를 링크로 (카드 링크와 겹치지 않게 캡션 아래 따로) */
+.card__credit { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 2px 2px 0; color: var(--color-text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card__credit a { color: inherit; text-decoration: none; }
+.card__credit a:hover { color: var(--color-text); text-decoration: underline; text-underline-offset: 2px; }
+.card__mood { flex: none; margin-right: 4px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-size: 11px; line-height: 18px; }
 .card__save { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .15s, background .15s; }
 .card__save:hover { background: var(--color-surface); }
 .card:hover .card__save, .card:focus-within .card__save, .card__save.is-saved { opacity: 1; }
@@ -191,6 +203,11 @@ a.btn { text-decoration: none; }
 .palette { display: flex; gap: 6px; }
 .palette i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .pin__more { padding-top: 64px; }
+/* 상세: 색감·무드가 비슷한 사진 */
+.pin__photos { max-width: 1240px; margin: 0 auto; padding-top: 56px; }
+.grid--photos { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px 16px; padding-bottom: 0; }
+.swatches { display: inline-flex; gap: 3px; margin: 0 4px; vertical-align: -2px; }
+.swatches i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
 .pin__more .section-title { max-width: var(--maxw-wide); margin: 0 auto 20px; }
 
 /* ---------- 상세: 작업 이미지 (원래 비율) ---------- */
@@ -367,6 +384,10 @@ body.is-dragging .dock small { display: inline; }
   .pin__more { padding: 48px 16px 0; }
   .panel { padding: 24px; }
   .pin__gallery { padding: 40px 16px 0; }
+  .pin__photos { padding: 40px 16px 0; }
+  .grid--photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .chips--moods { margin-right: -16px; }
+  .card--photo .card__mood { display: none; }   /* 좁은 화면에서는 작가·Unsplash 표기를 먼저 보이게 (무드는 위 칩으로 고른다) */
   .gallery { column-width: auto; column-count: 2; column-gap: 8px; }
   .gallery__item { margin-bottom: 8px; }
   .gallery__item.is-tall, .gallery__item.is-tall img { max-height: 420px; height: 420px; }
@@ -380,3 +401,28 @@ body.is-dragging .dock small { display: inline; }
   .dock { right: 12px; bottom: 12px; height: 44px; padding: 0 14px; }
   .footer { padding: 32px 0 96px; }
 }
+
+/* ---------- Behance 공식 임베드 ----------
+ * Behance가 주는 미리보기(대표 이미지·제목·작가)를 그대로 띄운다. 카드에서는 눌러도 카드 링크(상세)로 가도록 임베드 클릭을 막는다 */
+.card__embed { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; background: var(--color-surface); }
+.pin__embed { display: block; width: 100%; aspect-ratio: 404 / 316; border: 0; border-radius: var(--radius); background: var(--color-surface); }
+.gallery--embed { column-width: auto; column-count: 1; }
+.gallery__embed { display: block; width: 100%; max-width: 808px; aspect-ratio: 404 / 316; border: 0; border-radius: var(--radius); background: var(--color-surface); }
+.addref__embed { display: block; width: 100%; height: 100%; border: 0; }
+.ai-box__group--links a { padding: 0 10px; border-radius: var(--radius-pill); background: var(--color-bg); line-height: 26px; color: var(--color-text); text-decoration: none; }
+.ai-box__group--links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ai-box__group--links small { flex-basis: 100%; color: var(--color-text-muted); font-size: 12px; }
+@media (max-width: 720px) { .gallery--embed { column-count: 1; } }
+
+/* ---------- 처음 들어올 때 로고 인트로 (intro.js) ----------
+ * 1) 흰 화면 가운데 작은 로고가 글자마다 아래에서 올라온다  2) 로고가 상단 바의 제자리로 올라가 작아지고, 화면 내용이 아래에서 올라온다.
+ * 같은 탭에서는 한 번만. 로고 크기·비율은 상단 로고(20px · 12px)와 같은 비율이라 그대로 겹쳐진다. */
+.reveal { display: none; }
+html.is-intro .reveal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: var(--color-bg); cursor: default; }
+.reveal__logo { display: inline-flex; align-items: baseline; gap: 0.25em; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--color-text); transform-origin: 0 0; will-change: transform; }
+.reveal__word { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
+.reveal__char { display: inline-block; transform: translateY(110%); }
+.reveal__sub { font-size: 0.6em; font-weight: 600; letter-spacing: 0; color: var(--color-text-muted); opacity: 0; }
+html.is-intro .topbar__inner > *, html.is-intro #main, html.is-intro .footer, html.is-intro .dock { opacity: 0; }
+html.is-intro body { overflow: hidden; }
+@media (max-width: 720px) { .reveal__logo { font-size: 36px; } }

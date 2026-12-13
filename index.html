@@ -8,8 +8,13 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="./style.css">
+  <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
+  <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
 <body>
+  <div class="reveal" id="reveal" aria-hidden="true">
+    <div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub">집</span></div>
+  </div>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="ZIP 홈">ZIP<span>집</span></a>
@@ -49,8 +54,10 @@
 
     <section class="toolbar" aria-label="카테고리">
       <div class="chips" id="chips"></div>
+      <div class="chips chips--moods" id="moods" aria-label="무드" hidden></div>
       <span class="sr-only" id="resultCount" aria-live="polite"></span>
     </section>
+    <p class="photo-note" id="photoNote" hidden>Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.</p>
 
     <section id="gridWrap">
       <div class="grid" id="grid"></div>
@@ -96,7 +103,7 @@
           <dt id="filePaletteDt">색상</dt><dd id="filePaletteDd"><div class="palette" id="filePalette"></div></dd>
           <dt id="fileReasonDt" hidden>추천 이유</dt><dd id="fileReasonDd" hidden></dd>
         </dl>
-        <p class="pin__note">이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.</p>
+        <p class="pin__note" id="fileNote">이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.</p>
       </div>
     </article>
     <section class="pin__gallery" id="pinGallery" aria-labelledby="galleryTitle" hidden>
@@ -106,6 +113,13 @@
       </div>
       <div class="gallery" id="galleryGrid"></div>
     </section>
+    <section class="pin__photos" id="pinPhotos" aria-labelledby="pinPhotosTitle" hidden>
+      <div class="gallery__head">
+        <h2 class="section-title" id="pinPhotosTitle">색감·무드가 비슷한 사진</h2>
+        <p class="gallery__note" id="pinPhotosNote"></p>
+      </div>
+      <div class="grid grid--photos" id="pinPhotoGrid"></div>
+    </section>
     <section class="pin__more" id="pinMore" aria-labelledby="pinMoreTitle">
       <h2 class="section-title" id="pinMoreTitle">비슷한 무드 더 보기</h2>
       <div class="grid" id="fileSimilar"></div>
@@ -114,7 +128,7 @@
 
   <footer class="footer">
     <div class="wrap wrap--wide">
-      레퍼런스 이미지와 저작권은 각 원작자에게 있습니다. ZIP은 이미지를 복제·저장하지 않고 노트폴리오·Behance의 공개 썸네일을 불러오며, 모든 작업은 원본 페이지로 연결됩니다. 'AI 제안' 카드는 AI가 만든 예시로 실제 작업이 아닙니다.
+      레퍼런스 이미지와 저작권은 각 원작자에게 있습니다. ZIP은 이미지를 복제·저장하지 않고 노트폴리오·Behance의 공개 썸네일과 Unsplash가 제공한 사진 주소를 불러오며, 모든 작업은 원본 페이지로 연결됩니다. 'AI 제안' 카드는 AI가 만든 예시로 실제 작업이 아닙니다.
     </div>
   </footer>
 
@@ -181,6 +195,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./refs-data.js"></script>
+  <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
+  <script src="./api/refs.js"></script>
   <script src="./app.js"></script>
+  <script src="./intro.js"></script>
 </body>
 </html>

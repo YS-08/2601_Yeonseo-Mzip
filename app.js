@@ -371,7 +371,29 @@ const DETAIL_IMAGES = {
   "nf-314013":{"total":12,"list":[["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/JvsaEtDqFQpgsBSq.20062310574%20copy.jpg",5408,3605],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/qbVZQHKsKxQCokRD.20062310538%20copy.jpg",5564,3709],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/zLwpSFvpQzPNjcvJ.2105065311.jpg",3203,4805],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/CxKUy48B98FJ5EZ8.%EB%A6%AC%EC%82%AC%EC%9D%B4%EC%A7%95.jpg",3000,2000],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/oe7G9aLkoeeUSKjB.20062310464%20copy.jpg",5568,3712],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/kgiYBxaqLeWEEQiQ.20062310371%20copy.jpg",3203,2135],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/4aRqrrVDWy5dfShV.20062310384%20copy.jpg",2024,3035],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/CyeULTq9bDW26cSK.20062310348%20copy.jpg",3808,2538],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/cKB8TQVwrxKGAuMv.20062310420%20copy.jpg",5568,3712],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/DmsZi3aab6fd57CR.20062310440%20copy.jpg",2874,4311],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/bVQW9mwPkqhUgTbX.2105065394.jpg",3939,2626],["5ba3c13c-250f-4766-b4a1-6a23e6f1bfc3/contents/jWWnYEnwYWyRXvYH.%EB%A6%AC%EC%82%AC%EC%9D%B4%EC%A7%95.jpg",3000,2000]]}};
 
 
-/* 수집 데이터 합치기 — refs-data.js(scripts/collect.js 가 만든 파일)가 있으면 카탈로그에 더한다.
+/* 사진·무드 (Unsplash) — 완성된 작업과 따로 보는 색감·분위기 레퍼런스. '전체'에는 섞지 않고,
+ * '사진·무드' 칩과 작업 상세의 '색감·무드가 비슷한 사진'에서만 보여 준다. */
+const PHOTOS = [];
+const PHOTO_CAT = '사진·무드';
+// 무드 이름 · 작업 제목/태그에서 이 무드를 떠올리게 하는 말 (scripts/sources.js 의 MOODS와 이름이 같아야 한다)
+const MOODS = [
+  ['미니멀', /미니멀|심플|깔끔|여백|모던|minimal|simple|clean/i],
+  ['따뜻한', /따뜻|포근|카페|커피|베이커리|빵|디저트|가을|warm|cafe|coffee/i],
+  ['차가운', /차가|청량|시원|겨울|바다|블루|파랑|cool|blue|ocean/i],
+  ['레트로', /레트로|빈티지|복고|옛날|클래식|올드|retro|vintage|80|90/i],
+  ['컬러풀', /컬러풀|알록달록|팝|키치|화려|colorful|pop|kitsch/i],
+  ['자연', /자연|식물|숲|친환경|에코|비건|초록|그린|꽃|화분|텃밭|nature|plant|green|eco/i],
+  ['몽환', /몽환|꿈|우주|별|판타지|신비|dream|space|fantasy/i],
+  ['도시', /도시|밤|네온|힙|스트릿|서울|거리|city|night|neon|street/i],
+  ['차분', /차분|조용|고요|잔잔|감성|calm|quiet/i],
+  ['대담한', /대담|강렬|볼드|임팩트|굵|bold|strong/i],
+  ['질감', /종이|질감|텍스처|리소|인쇄|편집|책|매거진|북|paper|print|texture|book|magazine|editorial/i],
+  ['흑백', /흑백|모노|블랙|black|mono/i]
+];
+// 분류마다 기본으로 가까운 무드 (제목·태그에서 무드를 못 찾았을 때)
+const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담한', '질감'], '웹/UI': ['미니멀', '차가운'], '타이포': ['질감', '흑백'], '일러스트': ['컬러풀', '몽환'], '패키지': ['따뜻한', '자연'] };
+
+/* 수집 데이터 합치기 — 서버가 매일 모은 /api/refs.js 또는 refs-data.js(scripts/collect.js 가 만든 파일)가 있으면 카탈로그에 더한다.
  * 파일이 없거나 형식이 맞지 않으면 그냥 건너뛴다. 이미 카탈로그에 있는 작업은 카탈로그 쪽 정보를 유지한다. */
 (function mergeCollected() {
   const data = typeof window !== 'undefined' && window.ZIP_REFS;
@@ -396,23 +418,55 @@ const DETAIL_IMAGES = {
     if (!DETAIL_IMAGES[id] && list.length) DETAIL_IMAGES[id] = { total: Math.max(Number(x.T) || 0, list.length), list: list };
     if (have.has(id)) return;
     have.add(id);
-    const tags = [x.c].concat((Array.isArray(x.g) ? x.g : []).map(g => SHORT[g] || str(g, 12))).filter((t, k, a) => t && a.indexOf(t) === k).slice(0, 4);
+    const own = (Array.isArray(x.tg) ? x.tg : []).map(t => str(t, 16)).filter(Boolean);
+    const tags = [x.c].concat((Array.isArray(x.g) ? x.g : []).map(g => SHORT[g] || str(g, 12))).concat(own).filter((t, k, a) => t && a.indexOf(t) === k).slice(0, 6);
+    const pick = x.s === 'pick' && /^\d{4}\.\d{2}\.\d{2}$/.test(x.p || '') ? x.p : '';
     REFERENCES.push({
       id: id, title: str(x.t, 80) || '제목 없는 작업', category: x.c, author: str(x.a, 40) || user, platform: '노트폴리오',
       url: 'https://notefolio.net/' + user + '/' + Number(x.i), authorUrl: 'https://notefolio.net/' + user,
-      date: str(x.d, 10), license: LICENSE[x.l], tags: tags, desc: '', colors: [], likes: Number(x.n) || 0,
-      image: NF_CDN + x.k
+      date: str(x.d, 10), license: LICENSE[x.l], tags: tags, desc: pick ? '노트폴리오 에디터가 ' + pick + '에 고른 작업이에요.' : '', colors: [], likes: Number(x.n) || 0,
+      image: NF_CDN + x.k, pick: pick
     });
   });
-  /* 탐색 기본 순서: 분류마다 좋아요 순위를 매긴 뒤 1위끼리, 2위끼리… 번갈아 놓는다.
-   * 상위권 작업이 먼저 보이면서도 한 분류가 첫 화면을 다 차지하지 않는다. (좋아요 정보가 없는 큐레이션 항목은 각 분류 뒤쪽) */
+  // 사진·무드 — Unsplash가 준 주소를 그대로 쓰고(hotlink), 작가와 Unsplash를 링크로 밝힌다
+  const app = str(data.unsplashApp, 40).replace(/[^\w-]/g, '') || 'zip_reference';
+  const utm = '?utm_source=' + app + '&utm_medium=referral';
+  const moodNames = MOODS.map(m => m[0]);
+  const seenPhoto = new Set();
+  (Array.isArray(data.photos) ? data.photos : []).forEach(x => {
+    if (!x || !/^[\w-]{4,40}$/.test(x.i || '') || seenPhoto.has(x.i) || moodNames.indexOf(x.mood) === -1) return;
+    const img = v => typeof v === 'string' && /^https:\/\/images\.unsplash\.com\//.test(v);
+    const page = v => typeof v === 'string' && /^https:\/\/unsplash\.com\//.test(v);
+    if (!img(x.s) || !img(x.r) || !page(x.l) || !page(x.au) || !str(x.a, 40)) return;
+    seenPhoto.add(x.i);
+    const alt = str(x.t, 90);
+    PHOTOS.push({
+      id: 'un-' + x.i, unsplashId: x.i, photo: true, title: alt ? alt.charAt(0).toUpperCase() + alt.slice(1) : x.mood + ' 무드 사진',
+      category: PHOTO_CAT, mood: x.mood, tags: [x.mood], author: str(x.a, 40), platform: 'Unsplash',
+      url: x.l + utm, authorUrl: x.au + utm, siteUrl: 'https://unsplash.com/' + utm, date: '',
+      license: 'Unsplash 라이선스 (무료로 쓸 수 있고, 작가 표기를 권장해요)', desc: '',
+      colors: /^#[0-9a-fA-F]{6}$/.test(x.c || '') ? [x.c] : [], color: /^#[0-9a-fA-F]{6}$/.test(x.c || '') ? x.c : '',
+      image: x.s, imageLarge: x.r, likes: Number(x.n) || 0, w: Number(x.w) || 0, h: Number(x.h) || 0
+    });
+  });
+  /* 탐색 기본 순서
+   *  1) 최근 7일 노트폴리오 Pick — 매일 바뀌는 '오늘의 추천'. 최신 날짜부터
+   *  2) 나머지는 분류마다 좋아요 순위를 매긴 뒤 1위끼리, 2위끼리… 번갈아 놓는다.
+   *     상위권 작업이 먼저 보이면서도 한 분류가 첫 화면을 다 차지하지 않는다. (좋아요 정보가 없는 큐레이션 항목은 각 분류 뒤쪽) */
+  const today = new Date(Date.now() + 9 * 3600000);
+  const weekAgo = new Date(today.getTime() - 7 * 86400000).toISOString().slice(0, 10).replace(/-/g, '.');
+  const fresh = REFERENCES.filter(r => r.pick && r.pick >= weekAgo).sort((a, b) => (a.pick < b.pick ? 1 : a.pick > b.pick ? -1 : 0) || (b.likes || 0) - (a.likes || 0));
+  const freshIds = new Set(fresh.map(r => r.id));
+  const rest = REFERENCES.filter(r => !freshIds.has(r.id));
   const rank = {};
   const byCat = {};
-  REFERENCES.forEach((r, k) => { (byCat[r.category] = byCat[r.category] || []).push({ r: r, k: k }); });
+  rest.forEach((r, k) => { (byCat[r.category] = byCat[r.category] || []).push({ r: r, k: k }); });
   Object.keys(byCat).forEach(c => byCat[c].sort((a, b) => (b.r.likes || 0) - (a.r.likes || 0) || a.k - b.k).forEach((x, n) => { rank[x.r.id] = n; }));
-  const order = REFERENCES.map((r, k) => ({ r: r, k: k, c: CATS.indexOf(r.category) }));
+  const order = rest.map((r, k) => ({ r: r, k: k, c: CATS.indexOf(r.category) }));
   order.sort((a, b) => rank[a.r.id] - rank[b.r.id] || a.c - b.c || a.k - b.k);
-  REFERENCES.splice(0, REFERENCES.length, ...order.map(x => x.r));
+  REFERENCES.splice(0, REFERENCES.length, ...fresh.concat(order.map(x => x.r)));
+  // 사진은 무드 이름 순서대로, 같은 무드 안에서는 받은 순서(관련도) 그대로
+  PHOTOS.sort((a, b) => moodNames.indexOf(a.mood) - moodNames.indexOf(b.mood));
 })();
 
 /* ------------------------------------------------------------------
@@ -445,17 +499,30 @@ const DETAIL_IMAGES = {
     '친환경 제품 패키지, 자연스럽고 미니멀하게'
   ];
 
-  const CATEGORIES = [ALL].concat(REFERENCES.reduce((acc, r) => { if (acc.indexOf(r.category) === -1) acc.push(r.category); return acc; }, []));
-  const TAG_VOCAB = REFERENCES.reduce((acc, r) => { r.tags.forEach(t => { if (acc.indexOf(t) === -1) acc.push(t); }); return acc; }, []);
+  // 분류 칩 순서는 고정한다 (데이터 순서는 날마다 Pick에 따라 바뀌므로)
+  const CAT_ORDER = ['브랜딩', '포스터', '웹/UI', '타이포', '일러스트', '패키지'];
+  const CATEGORIES = [ALL].concat(REFERENCES.reduce((acc, r) => { if (acc.indexOf(r.category) === -1) acc.push(r.category); return acc; }, [])
+    .sort((x, y) => (CAT_ORDER.indexOf(x) + 1 || 99) - (CAT_ORDER.indexOf(y) + 1 || 99)));
+  // '사진·무드'는 칩 줄 끝에 따로 둔다. AI 분류·링크로 추가의 분류 선택에는 넣지 않는다
+  const CHIP_CATS = CATEGORIES.concat(PHOTOS.length ? [PHOTO_CAT] : []);
+  const MOOD_NAMES = MOODS.map(m => m[0]);
+  const TAG_VOCAB = Array.from(new Set([].concat.apply([], REFERENCES.map(r => r.tags))));
+  // AI에게 알려 주는 무드 말은 많이 쓰인 60개까지만 (레퍼런스가 많아져도 요청 크기가 일정하게)
+  const PROMPT_TAGS = (function () {
+    const n = {};
+    REFERENCES.forEach(r => r.tags.forEach(t => { n[t] = (n[t] || 0) + 1; }));
+    return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 60);
+  })();
   const REF_MAP = {};
   REFERENCES.forEach(r => { REF_MAP[r.id] = r; });
+  PHOTOS.forEach(r => { REF_MAP[r.id] = r; });
   const registry = {}; // AI가 만든 레퍼런스 보관
 
   const state = {
-    view: 'explore', query: '', category: ALL, saved: [], openId: null, lastFocus: null,
+    view: 'explore', query: '', category: ALL, mood: '', saved: [], openId: null, lastFocus: null,
     aiResult: null, aiLoading: false, reasons: {},
     gridScroll: 0, navDepth: 0, baseTitle: document.title,
-    backend: { available: false, configured: false, model: '', refs: false }
+    backend: { available: false, configured: false, model: '', refs: false, thumbs: false, photos: false }
   };
   let searchSeq = 0;
 
@@ -619,6 +686,7 @@ const DETAIL_IMAGES = {
         (o.items || []).forEach(it => {
           if (!it || typeof it.id !== 'string') return;
           if (/^ai-/.test(it.id)) registerItem(it, it.id, '브랜딩');
+          else if (it.photo) { const p = cleanSavedPhoto(it); if (p && !REF_MAP[p.id]) registry[p.id] = p; }
           else if (it.user) { const u = cleanUserRef(it); if (u) registry[u.id] = u; }
         });
         return (Array.isArray(o.ids) ? o.ids : []).filter(byId);
@@ -628,9 +696,25 @@ const DETAIL_IMAGES = {
     } catch (e) { /* 무시 */ }
     return [];
   }
+  // 저장한 사진은 사진 묶음이 날마다 바뀌어도 남아 있도록 정보까지 함께 보관한다 (주소는 Unsplash 주소만 받는다)
+  function cleanSavedPhoto(raw) {
+    const img = v => typeof v === 'string' && /^https:\/\/images\.unsplash\.com\//.test(v) ? v : '';
+    const page = v => typeof v === 'string' && /^https:\/\/unsplash\.com\//.test(v) ? v : '';
+    if (!/^un-[\w-]{4,40}$/.test(raw.id || '') || !img(raw.image) || !page(raw.url) || !page(raw.authorUrl)) return null;
+    return {
+      id: raw.id, unsplashId: raw.id.slice(3), photo: true, title: clip(raw.title, 90) || '사진', category: PHOTO_CAT,
+      mood: MOOD_NAMES.indexOf(raw.mood) !== -1 ? raw.mood : '', tags: MOOD_NAMES.indexOf(raw.mood) !== -1 ? [raw.mood] : [],
+      author: clip(raw.author, 40), platform: 'Unsplash', url: raw.url, authorUrl: raw.authorUrl, siteUrl: page(raw.siteUrl) || 'https://unsplash.com/',
+      date: '', license: clip(raw.license, 80), desc: '', color: /^#[0-9a-fA-F]{6}$/.test(raw.color || '') ? raw.color : '',
+      colors: /^#[0-9a-fA-F]{6}$/.test(raw.color || '') ? [raw.color] : [], image: img(raw.image), imageLarge: img(raw.imageLarge) || img(raw.image),
+      likes: 0, w: Number(raw.w) || 0, h: Number(raw.h) || 0
+    };
+  }
   function persist() {
     try {
-      const items = state.saved.map(id => registry[id]).filter(Boolean).map(it => { const c = Object.assign({}, it); delete c.image; return c; });
+      // AI 제안은 그림을 다시 그리므로 이미지(data URI)를 빼고, 링크로 추가한 작업·사진은 원본 주소를 그대로 둔다
+      const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
+        .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ids: state.saved, items: items }));
     } catch (e) { /* 메모리에만 유지 */ }
   }
@@ -656,7 +740,7 @@ const DETAIL_IMAGES = {
       '반드시 JSON 객체 하나만 출력하고 다른 말은 쓰지 않는다. 모든 문장은 한국어로 쓴다.',
       '',
       '[분야(category) 허용값] ' + CATEGORIES.slice(1).join(', '),
-      '[무드 키워드 우선 사용] ' + TAG_VOCAB.join(', '),
+      '[무드 키워드 우선 사용] ' + PROMPT_TAGS.join(', '),
       '',
       '[카탈로그: id | 제목 | 분야 | 무드]',
       catalog,
@@ -667,6 +751,7 @@ const DETAIL_IMAGES = {
       '  "categories": ["분야 최대 2개"],',
       '  "tags": ["무드 키워드 최대 5개"],',
       '  "keywords": ["핵심 단어 최대 4개"],',
+      '  "behance": ["Behance에서 이 의도로 찾을 영어 검색어 최대 3개 (예: cozy cafe logo)"],',
       '  "picks": [{"id": "카탈로그 id", "reason": "이 검색에 맞는 이유 (40자 이내)"}],',
       '  "ideas": [{"title": "제목", "category": "분야", "tags": ["무드 2~4개"], "desc": "설명 60자 이내", "colors": ["#RRGGBB 배경", "#RRGGBB 포인트", "#RRGGBB 어두운 보조색"], "letter": "타이포일 때 보여줄 글자 1~2자", "reason": "이유 40자 이내"}]',
       '}',
@@ -696,7 +781,10 @@ const DETAIL_IMAGES = {
     if (err && err.empty) return 'AI가 쓸 수 있는 결과를 돌려주지 않았어요. 다시 시도해 주세요.';
     if (err && (err.status === 401 || err.status === 403)) return '서버의 AI 인증 설정에 문제가 있어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 404) return 'AI 서버 주소 또는 모델 설정을 찾을 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
+    if (err && err.status === 429 && /credit|quota|billing/i.test(err.message || '')) return 'OpenAI 계정에 남은 크레딧이 없어 AI를 쓸 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 429) return 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요' + m + '.';
+    if (err && /api key not valid|api_key_invalid|invalid api key/i.test(err.message || '')) return '서버의 AI 키가 올바르지 않아요. .env 의 OPENAI_API_KEY 를 확인해 주세요' + m + '.';
+    if (err && /model/i.test(err.message || '') && /not found|not supported|is not|invalid/i.test(err.message || '')) return '서버에 설정한 AI 모델 이름을 찾을 수 없어요. .env 의 OPENAI_MODEL 을 확인해 주세요' + m + '.';
     if (err && err.status) return 'AI 서버 오류 ' + err.status + m + '.';
     if (err instanceof SyntaxError) return 'AI 응답 형식이 올바르지 않았어요. 다시 시도해 주세요.';
     return 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지(node server.js) 확인해 주세요.';
@@ -736,8 +824,8 @@ const DETAIL_IMAGES = {
       const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 1500);
       const res = await fetch(API_BASE + '/api/status', { signal: ctrl.signal }); clearTimeout(t);
       const j = res.ok ? await res.json() : null;
-      state.backend = j && j.ok ? { available: true, configured: !!j.configured, model: j.model || '', refs: !!j.refs } : { available: false, configured: false, model: '', refs: false };
-    } catch (e) { state.backend = { available: false, configured: false, model: '', refs: false }; }
+      state.backend = j && j.ok ? { available: true, configured: !!j.configured, model: j.model || '', refs: !!j.refs, thumbs: !!j.thumbs, photos: !!j.photos, behance: !!j.behance } : { available: false, configured: false, model: '', refs: false, thumbs: false, photos: false, behance: false };
+    } catch (e) { state.backend = { available: false, configured: false, model: '', refs: false, thumbs: false, photos: false }; }
     renderAiStatus();
   }
 
@@ -773,6 +861,7 @@ const DETAIL_IMAGES = {
     });
     return {
       mode: mode, note: note || '', categories: cats, tags: strList(parsed.tags, 5), keywords: strList(parsed.keywords, 4),
+      behance: cleanBehanceQueries(parsed.behance, q),
       summary: clip(parsed.summary, 100) || '검색어를 바탕으로 관련 레퍼런스를 찾았어요.', items: items, reasons: reasons
     };
   }
@@ -864,7 +953,7 @@ const DETAIL_IMAGES = {
       mode: 'demo',
       note: reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
       noteKind: reason === 'error' ? 'error' : 'warn',
-      categories: cats, tags: tags.slice(0, 5), keywords: keywords,
+      categories: cats, tags: tags.slice(0, 5), keywords: keywords, behance: cleanBehanceQueries([], q),
       summary: '‘' + clip(q, 30) + '’ 검색을 ' + (cats.length ? cats.join('·') : '모든 분야') + ', ' + (tags.length ? tags.join('·') : '무드 미지정') + ' 기준으로 해석했어요.',
       items: items, reasons: reasons
     };
@@ -891,25 +980,65 @@ const DETAIL_IMAGES = {
   const saveLabel = saved => (saved ? '저장됨' : '저장');
   const refHref = id => '#' + ROUTE_PREFIX + encodeURIComponent(id);
 
+  const saveBtnHTML = r => {
+    const saved = isSaved(r.id);
+    return '<button class="card__save' + (saved ? ' is-saved' : '') + '" type="button" data-save-id="' + esc(r.id) + '" aria-pressed="' + saved + '" aria-label="' + esc(r.title) + (saved ? ' 저장 취소' : ' 내 파일집에 저장') + '">' + saveLabel(saved) + '</button>';
+  };
+  // 사진 카드: 작가와 Unsplash를 각각 링크로 밝힌다 (Unsplash API 규칙). 카드 링크와 겹치지 않게 캡션 아래 따로 둔다
+  function photoCardHTML(r) {
+    return '<article class="card card--photo" draggable="true" data-id="' + esc(r.id) + '">' +
+      '<a class="card__open" href="' + refHref(r.id) + '" draggable="false">' +
+        '<span class="card__img" data-fallback="Unsplash"' + (r.color ? ' style="background:' + esc(r.color) + '"' : '') + '><img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" draggable="false"></span>' +
+        '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span></span>' +
+      '</a>' +
+      '<p class="card__credit">' + (r.mood ? '<span class="card__mood">' + esc(r.mood) + '</span>' : '') +
+        '<a href="' + esc(r.authorUrl) + '" target="_blank" rel="noopener">' + esc(r.author) + '</a> · <a href="' + esc(r.siteUrl) + '" target="_blank" rel="noopener">Unsplash</a></p>' +
+      saveBtnHTML(r) +
+    '</article>';
+  }
   // 카드: 이미지 + 바깥 캡션. 누르면 전체 화면 상세(#ref-ID)로 이동한다.
   function cardHTML(r, opts) {
+    if (r.photo) return photoCardHTML(r);
     const saved = isSaved(r.id), reason = opts && opts.noReason ? '' : reasonFor(r);
     return '<article class="card" draggable="true" data-id="' + esc(r.id) + '">' +
       '<a class="card__open" href="' + refHref(r.id) + '" draggable="false">' +
-        '<span class="card__img" data-fallback="' + esc(r.platform || '') + '"><img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" referrerpolicy="no-referrer" draggable="false"></span>' +
+        '<span class="card__img" data-fallback="' + esc(r.platform || '') + '">' + (!r.image && beNum(r) ? embedHTML(r, 'card__embed') : '<img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" referrerpolicy="no-referrer" draggable="false">') + '</span>' +
         '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span>' +
-        '<span class="card__meta"><span class="card__by">' + esc(r.author || '') + (r.platform ? ' · ' + esc(r.platform) : '') + '</span>' +
+        '<span class="card__meta"><span class="card__by">' + [r.author, r.platform].filter(Boolean).map(esc).join(' · ') + '</span>' +
         (r.likes ? '<span class="card__likes" aria-label="좋아요 ' + r.likes + '개"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>' + Number(r.likes).toLocaleString('ko-KR') + '</span>' : '') + '</span>' +
         (reason ? '<span class="card__reason">' + esc(reason) + '</span>' : '') + '</span>' +
       '</a>' +
-      (r.ai ? '<span class="card__badge">AI 제안</span>' : '') +
+      (r.ai ? '<span class="card__badge">AI 제안</span>' : r.pick ? '<span class="card__badge card__badge--pick" title="노트폴리오 에디터 추천 ' + esc(r.pick) + '">Pick · ' + esc(r.pick.slice(5)) + '</span>' : '') +
       '<button class="card__save' + (saved ? ' is-saved' : '') + '" type="button" data-save-id="' + esc(r.id) + '" aria-pressed="' + saved + '" aria-label="' + esc(r.title) + (saved ? ' 저장 취소' : ' 내 파일집에 저장') + '">' + saveLabel(saved) + '</button>' +
     '</article>';
   }
 
   function renderChips() {
-    $('#chips').innerHTML = CATEGORIES.map(c =>
-      '<button type="button" class="chip' + (c === state.category ? ' is-active' : '') + '" data-category="' + esc(c) + '" aria-pressed="' + (c === state.category) + '">' + esc(c) + '</button>').join('');
+    const chip = c => '<button type="button" class="chip' + (c === state.category ? ' is-active' : '') + '" data-category="' + esc(c) + '" aria-pressed="' + (c === state.category) + '">' + esc(c) + '</button>';
+    // 완성된 작업 분류 | 사진·무드 — 사이에 얇은 구분선을 두어 성격이 다른 묶음임을 보여 준다
+    $('#chips').innerHTML = CATEGORIES.map(chip).join('') + (CHIP_CATS.length > CATEGORIES.length ? '<span class="chips__sep" aria-hidden="true"></span>' + chip(PHOTO_CAT) : '');
+    renderMoodChips();
+  }
+  const PHOTO_NOTE = 'Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.';
+  // 사진·무드 화면의 무드 칩 (사진 수가 많아 무드로 좁혀 본다)
+  function renderMoodChips() {
+    const box = $('#moods');
+    const on = state.category === PHOTO_CAT;
+    box.hidden = !on;
+    $('#photoNote').hidden = !(on && state.view === 'explore');
+    if (!on) return;
+    const sp = photoPool();
+    const note = $('#photoNote');
+    if (state.view === 'explore' && state.query) {
+      note.innerHTML = '‘' + esc(clip(state.query, 30)) + '’ ' + (sp.all
+        ? '검색에서 사진과 이을 무드를 찾지 못해 모든 사진을 보여 줘요.'
+        : '검색을 ' + esc(sp.moods.slice(0, 4).join('·') || '검색어') + ' 무드로 읽고, 그 무드의 사진만 보여 줘요.') +
+        ' <button type="button" class="linkbtn" data-clear-search>검색 지우고 모든 사진 보기</button>';
+    } else note.textContent = PHOTO_NOTE;
+    const pool = state.view === 'saved' ? state.saved.map(byId).filter(r => r && r.photo) : sp.list;
+    if (state.mood && !pool.some(p => p.mood === state.mood)) state.mood = '';
+    const have = MOOD_NAMES.filter(m => pool.some(p => p.mood === m));
+    box.innerHTML = ['', ...have].map(m => '<button type="button" class="chip chip--sm' + (m === state.mood ? ' is-active' : '') + '" data-mood="' + esc(m) + '" aria-pressed="' + (m === state.mood) + '">' + esc(m || '모든 무드') + '</button>').join('');
   }
   function renderExamples() {
     $('#suggest').innerHTML = EXAMPLES.map(s =>
@@ -940,7 +1069,7 @@ const DETAIL_IMAGES = {
 
   function renderAiBox() {
     const box = $('#aiBox');
-    if (state.view !== 'explore' || (!state.aiLoading && !state.aiResult)) { box.hidden = true; return; }
+    if (state.view !== 'explore' || (state.category === PHOTO_CAT && !state.aiLoading) || (!state.aiLoading && !state.aiResult)) { box.hidden = true; return; }
     box.hidden = false;
     if (state.aiLoading) {
       box.innerHTML = '<p class="ai-box__loading" role="status">AI가 검색어를 해석하고 레퍼런스를 고르는 중이에요<span class="dots"><i></i><i></i><i></i></span></p>';
@@ -953,12 +1082,35 @@ const DETAIL_IMAGES = {
         (r.mode === 'ai' ? 'AI · ' + esc(r.model || 'server') : '데모 모드') + '</span></div>' +
       '<p class="ai-box__summary">' + esc(r.summary) + '</p>' +
       '<div class="ai-box__groups">' + group('분야', r.categories) + group('무드', r.tags) + group('키워드', r.keywords) + '</div>' +
+      ((r.behance || []).length ? '<div class="ai-box__group ai-box__group--links"><span>Behance에서 더 보기</span>' +
+        r.behance.map(b => '<a href="' + esc(behanceSearchUrl(b)) + '" target="_blank" rel="noopener noreferrer">' + esc(b) + ' ↗</a>').join('') +
+        (r.behanceNote ? '<small>' + esc(r.behanceNote) + '</small>' : '') + '</div>' : '') +
       (r.note ? '<p class="ai-box__note ai-box__note--' + (r.noteKind || 'warn') + '">' + esc(r.note) + ' <button type="button" class="linkbtn" data-open-settings>연결 상태 보기</button></p>' : '');
+  }
+
+  /* 검색한 상태에서 사진·무드를 열면 검색어에 맞는 무드의 사진만 보여 준다.
+   *  무드는 검색어 + AI 해석(무드·키워드)에서 찾고, 없으면 AI가 고른 분야의 기본 무드를 쓴다.
+   *  그래도 못 찾으면 모든 사진을 보여 주고 그렇다고 알린다. */
+  function searchMoods() {
+    const r = state.aiResult;
+    const words = [state.query].concat(r ? r.tags.concat(r.keywords) : []);
+    const moods = MOOD_NAMES.filter((m, i) => words.some(w => w === m || MOODS[i][1].test(w)));
+    if (!moods.length && r) r.categories.forEach(c => (CAT_MOODS[c] || []).forEach(m => { if (moods.indexOf(m) === -1) moods.push(m); }));
+    return moods;
+  }
+  function photoPool() {
+    if (state.view !== 'explore' || !state.query) return { list: PHOTOS, moods: [], all: true };
+    const moods = searchMoods();
+    const words = state.query.toLowerCase().split(/[\s,./]+/).filter(w => w.length >= 2);
+    const list = PHOTOS.filter(p => moods.indexOf(p.mood) !== -1 || words.some(w => p.title.toLowerCase().indexOf(w) !== -1));
+    return list.length ? { list: list, moods: moods, all: false } : { list: PHOTOS, moods: [], all: true };
   }
 
   function currentItems() {
     const ok = r => state.category === ALL || r.category === state.category;
-    if (state.view === 'saved') return state.saved.map(byId).filter(Boolean).filter(ok);
+    const moodOk = r => !state.mood || r.mood === state.mood;
+    if (state.view === 'saved') return state.saved.map(byId).filter(Boolean).filter(ok).filter(moodOk);
+    if (state.category === PHOTO_CAT) return photoPool().list.filter(moodOk);   // 사진·무드는 AI 검색 결과와 따로 본다
     if (state.aiResult) return state.aiResult.items.filter(ok);
     return REFERENCES.filter(ok);
   }
@@ -978,7 +1130,7 @@ const DETAIL_IMAGES = {
     $('#gridMore').hidden = state.shown >= items.length;
     $('#empty').hidden = items.length > 0;
     $('#grid').hidden = items.length === 0;
-    const total = saving ? state.saved.length : (state.aiResult ? state.aiResult.items.length : REFERENCES.length);
+    const total = saving ? state.saved.length : state.category === PHOTO_CAT ? photoPool().list.length : (state.aiResult ? state.aiResult.items.length : REFERENCES.length);
     $('#resultCount').textContent = items.length + '개' + (state.category !== ALL ? ' / 전체 ' + total + '개' : '');
     if (!items.length) {
       if (saving && !state.saved.length) {
@@ -1029,6 +1181,7 @@ const DETAIL_IMAGES = {
     state.saved.unshift(id);
     persist(); renderCounts(); syncSaveButtons(id);
     toast('내 파일집에 저장했어요', 'success');
+    trackPhotoUse(byId(id));
     if (state.view === 'saved' && !state.openId) renderGrid();
   }
   function unsave(id) {
@@ -1048,6 +1201,7 @@ const DETAIL_IMAGES = {
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', on);
     });
+    renderMoodChips();
     renderGrid();
   }
   async function runSearch(q) {
@@ -1055,7 +1209,8 @@ const DETAIL_IMAGES = {
     state.query = q;
     $('#searchInput').value = q;
     const seq = ++searchSeq;
-    state.category = ALL;
+    state.category = state.category === PHOTO_CAT && state.view === 'explore' ? PHOTO_CAT : ALL;   // 사진·무드에서 검색하면 그 자리에서 결과를 본다
+    state.mood = '';
     renderChips();
     if (!q) { state.aiResult = null; state.aiLoading = false; state.reasons = {}; renderGrid(); return; }
     state.aiLoading = true;
@@ -1065,9 +1220,12 @@ const DETAIL_IMAGES = {
     state.aiLoading = false;
     state.aiResult = result;
     state.reasons = result.reasons;
+    if (state.category === PHOTO_CAT) renderMoodChips();
     renderGrid();
+    addBehanceResults(result, seq);
   }
-  function setCategory(c) { state.category = c; renderChips(); renderGrid(); }
+  function setCategory(c) { state.category = c; state.mood = ''; renderChips(); renderGrid(); }
+  function setMood(m) { state.mood = MOOD_NAMES.indexOf(m) !== -1 ? m : ''; renderMoodChips(); renderGrid(); }
 
   /* 그리드는 PAGE_SIZE 개씩 이어 붙인다 (많은 레퍼런스도 처음 화면은 가볍게) */
   const PAGE_SIZE = 36;
@@ -1123,8 +1281,13 @@ const DETAIL_IMAGES = {
     media.classList.remove('is-broken');
     media.setAttribute('data-fallback', r.platform || '');
     $('#fileImg').hidden = false;
-    $('#fileImg').src = r.image;
+    $('#fileImg').src = r.photo ? (r.imageLarge || r.image) : (r.image || '');
     $('#fileImg').alt = r.title;
+    const oldEmbed = $('#fileEmbed');
+    if (oldEmbed) oldEmbed.remove();
+    const useEmbed = !r.image && !!beNum(r);           // 대표 이미지 주소가 없는 Behance 작업은 공식 임베드를 크게 띄운다
+    $('#fileImgLink').hidden = useEmbed;
+    if (useEmbed) media.insertAdjacentHTML('beforeend', embedHTML(r, 'pin__embed', 'fileEmbed'));
     const hasUrl = /^https:\/\//.test(r.url || '');
     ['#fileImgLink', '#fileOrigin'].forEach(sel => {
       const a = $(sel);
@@ -1132,7 +1295,7 @@ const DETAIL_IMAGES = {
     });
     $('#fileOrigin').hidden = !hasUrl;
     $('#fileOriginLabel').textContent = hasUrl ? r.platform + '에서 원본 보기' : '';
-    $('#fileCat').textContent = r.category + (r.ai ? ' · AI 제안' : '');
+    $('#fileCat').textContent = r.category + (r.ai ? ' · AI 제안' : r.photo && r.mood ? ' · ' + r.mood : r.pick ? ' · 노트폴리오 Pick' : '');
     $('#fileTitle').textContent = r.title;
     $('#fileDesc').textContent = r.desc;
     $('#fileTags').innerHTML = r.tags.map(t => '<button type="button" class="chip" data-tag="' + esc(t) + '">#' + esc(t) + '</button>').join('');
@@ -1141,19 +1304,37 @@ const DETAIL_IMAGES = {
     $('#filePaletteDt').hidden = !colors.length; $('#filePaletteDd').hidden = !colors.length;
     $('#fileAuthor').innerHTML = /^https:\/\//.test(r.authorUrl || '')
       ? '<a href="' + esc(r.authorUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(r.author) + '</a>'
-      : esc(r.author || '');
+      : esc(r.author || (beNum(r) ? 'Behance 미리보기에 표시돼요' : ''));
     $('#fileDateDt').hidden = !r.date; $('#fileDateDd').hidden = !r.date;
     $('#fileDateDd').textContent = r.date || '';
     const why = (state.aiResult && state.reasons[r.id]) || (r.ai && r.reason) || '';
     $('#fileReasonDt').hidden = !why; $('#fileReasonDd').hidden = !why;
     $('#fileReasonDd').textContent = why;
     $('#fileSource').innerHTML = hasUrl
-      ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + ' · ' + esc(r.url.replace(/^https:\/\/(www\.)?/, '')) + '</a>'
+      ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + ' · ' + esc(r.url.replace(/^https:\/\/(www\.)?/, '').replace(/\?utm_[^#]*$/, '')) + '</a>'
       : esc(r.platform || '');
     $('#fileLicense').textContent = r.license;
-    const more = ReferenceProvider.similar(r, 20);
+    $('#fileNote').textContent = beNum(r)
+      ? '이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 받지 않고 Behance가 공식으로 제공하는 미리보기를 그대로 보여 줘요. 작업을 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
+      : r.photo
+      ? '사진과 저작권은 사진작가에게 있어요. ZIP은 Unsplash가 제공한 주소로 사진을 그대로 보여 주고, 작가와 Unsplash를 함께 밝혀요.'
+      : '이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.';
+    // 아래 이어 보기: 작업이면 비슷한 작업 + 색감·무드가 비슷한 사진, 사진이면 무드가 비슷한 작업
+    const more = r.photo ? worksForPhoto(r, 20) : ReferenceProvider.similar(r, 20);
+    $('#pinMoreTitle').textContent = r.photo ? '이 사진과 무드가 비슷한 작업' : '비슷한 무드 더 보기';
     $('#fileSimilar').innerHTML = more.map(s => cardHTML(s, { noReason: true })).join('');
     $('#pinMore').hidden = !more.length;
+    renderPhotoMatches(r, null);
+    if (!r.photo && PHOTOS.length) {
+      paletteFor(r).then(pal => {
+        if (!pal || state.openId !== r.id) return;
+        if (!(r.colors || []).length) {        // 색 분석 결과를 '색상' 칸에도 보여 준다
+          $('#filePalette').innerHTML = pal.c.slice(0, 4).map(c => '<i style="background:' + esc(c) + '" title="' + esc(c) + '"></i>').join('');
+          $('#filePaletteDt').hidden = false; $('#filePaletteDd').hidden = false;
+        }
+        renderPhotoMatches(r, pal);
+      });
+    }
     updateFileSaveButton();
     document.title = r.title + ' — ZIP';
     loadGallery(r);
@@ -1252,6 +1433,55 @@ const DETAIL_IMAGES = {
     };
   }
 
+  /* ---------- Behance: 공식 임베드로 보여 주고, 검색과 잇는다 ----------
+   *  Behance는 화면 전체를 다른 사이트에 넣는 것과 서버 요청을 막지만, 작업마다 공식 임베드(대표 이미지·제목·작가)를 제공한다.
+   *  ZIP은 이미지를 받지 않고 그 임베드를 그대로 띄운다. 검색에서는 AI가 고른 영어 검색어로 Behance 검색 링크를 주고,
+   *  서버에 검색 키(BRAVE_API_KEY)가 있으면 Behance 작업 주소를 찾아 결과 끝에 더한다. */
+  const beNum = r => (r && /^be-\d{1,12}$/.test(r.id) ? r.id.slice(3) : '');
+  const behanceSearchUrl = q => 'https://www.behance.net/search/projects?search=' + encodeURIComponent(q);
+  function embedHTML(r, cls, idAttr) {
+    return '<iframe' + (idAttr ? ' id="' + idAttr + '"' : '') + ' class="' + cls + '" src="https://www.behance.net/embed/project/' + beNum(r) + '?ilo0=1" title="' +
+      esc(r.title) + ' — Behance 작업 미리보기" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  }
+  function cleanBehanceQueries(list, q) {
+    const out = (Array.isArray(list) ? list : []).map(x => clip(String(x), 40)).filter(Boolean);
+    if (!out.length && q) out.push(clip(q, 40));
+    return out.filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+  }
+  async function addBehanceResults(result, seq) {
+    if (!result || !(result.behance || []).length) return;
+    if (!state.backend.behance) { result.behanceNote = ''; return; }
+    const q = result.behance[0];
+    try {
+      const res = await fetch(API_BASE + '/api/behance?q=' + encodeURIComponent(q));
+      const j = await res.json().catch(() => null);
+      if (seq !== searchSeq || state.aiResult !== result) return;
+      if (!res.ok || !j || !j.ok) { result.behanceNote = (j && j.error && j.error.message) || ''; renderAiBox(); return; }
+      const cat = CATEGORIES.indexOf(result.categories[0]) > 0 ? result.categories[0] : '';
+      const added = [];
+      (Array.isArray(j.items) ? j.items : []).slice(0, 12).forEach(x => {
+        const num = String(x && x.id || '').replace(/\D/g, '').slice(0, 12);
+        if (!num) return;
+        const id = 'be-' + num;
+        if (result.items.some(it => it.id === id)) return;
+        let it = byId(id);
+        if (!it) {
+          it = cleanUserRef({
+            url: 'https://www.behance.net/gallery/' + num, title: x.title, platform: 'Behance', author: x.author, image: x.image,
+            desc: x.desc, category: cat || '브랜딩', tags: [cat].concat(result.tags || []).filter(Boolean)
+          });
+          if (!it) return;
+          registry[id] = it;
+        }
+        result.reasons[id] = 'Behance에서 ‘' + q + '’로 찾은 작업이에요';
+        added.push(it);
+      });
+      result.behanceNote = added.length ? 'Behance 작업 ' + added.length + '개를 결과 끝에 더했어요 · 검색 Brave Search' : 'Behance에서 맞는 작업을 찾지 못했어요';
+      if (added.length) { result.items = result.items.concat(added); state.reasons = result.reasons; state.keepShown = state.shown; renderGrid(); }
+      else renderAiBox();
+    } catch (e) { /* 검색 결과는 그대로 둔다 */ }
+  }
+
   /* 상세 화면: 작업 이미지 */
   let galleryImages = [];
   function renderGallery(kind, data, r) {
@@ -1261,7 +1491,14 @@ const DETAIL_IMAGES = {
     galleryImages = [];
     const origin = r && httpsOnly(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + '에서 원본 보기</a>' : '';
     if (kind === 'loading') { $('#galleryCount').textContent = ''; note.innerHTML = '원본에서 작업 이미지를 불러오는 중이에요<span class="dots"><i></i><i></i><i></i></span>'; return; }
+    list.classList.toggle('gallery--embed', kind === 'behance');
     if (kind === 'none') { box.hidden = true; return; }
+    if (kind === 'behance') {
+      $('#galleryCount').textContent = '';
+      note.innerHTML = 'Behance가 공식으로 제공하는 작업 미리보기예요. 세부 이미지는 원본에서 볼 수 있어요.' + origin;
+      list.innerHTML = embedHTML(r, 'gallery__embed');
+      return;
+    }
     if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 ZIP 서버(node server.js)가 켜져 있을 때 원본에서 불러와요.' + origin; return; }
     if (kind === 'error') { $('#galleryCount').textContent = ''; note.innerHTML = esc(data || '작업 이미지를 불러오지 못했어요.') + origin; return; }
     galleryImages = cleanImages(data.images);
@@ -1285,8 +1522,8 @@ const DETAIL_IMAGES = {
       renderGallery('ok', { total: pre.total, images: pre.list.map(([p, w, h]) => ({ src: NF_CDN + p + '.small?q=80&f=webp&t=crop&s=' + w + 'x' + h, width: w, height: h })) }, r);
       return;
     }
-    if (!REF_URL_RE.test(r.url || '')) { renderGallery('none'); return; }
-    if (/behance\.net/.test(r.url)) { renderGallery('error', 'Behance는 외부에서 작업 이미지를 가져오는 것을 막고 있어요.', r); return; }
+    if (r.photo || !REF_URL_RE.test(r.url || '')) { renderGallery('none'); return; }
+    if (beNum(r)) { renderGallery(r.image ? 'behance' : 'none', null, r); return; }   // 대표 이미지가 없으면 위쪽 큰 화면이 이미 임베드다
     renderGallery('loading', null, r);
     try {
       const data = await fetchRef(r.url);
@@ -1296,6 +1533,127 @@ const DETAIL_IMAGES = {
       if (state.openId !== r.id) return;
       renderGallery(e.offline ? 'offline' : 'error', e.offline ? null : e.message, r);
     }
+  }
+
+  /* ---------- 색감·무드로 작업과 사진 잇기 ----------
+   *  작업: 제목·태그에서 무드 말을 찾고(없으면 분류의 기본 무드), 대표 색을 읽는다.
+   *        대표 색은 서버(/api/thumb)가 같은 주소로 전달해 준 썸네일에서 화면이 직접 읽는다 (이 브라우저에 기억).
+   *  사진: Unsplash가 알려 준 대표 색 + 모은 무드.
+   *  점수 = 색 가까움 60% + 무드 일치 40% (대표 색을 못 읽으면 무드만). 한 무드에서 3장까지만 골라 다양하게 보여 준다. */
+  const PALETTE_KEY = 'zip.palette.v1';
+  let paletteCache = {};
+  try { paletteCache = JSON.parse(localStorage.getItem(PALETTE_KEY) || '{}') || {}; } catch (e) { paletteCache = {}; }
+  function hexToLab(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const lin = v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; };
+    const r = lin(n >> 16 & 255), g = lin(n >> 8 & 255), b = lin(n & 255);
+    const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047), y = f(r * 0.2126 + g * 0.7152 + b * 0.0722), z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  const deltaE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  let backendChecked = null;
+  const ensureBackend = () => (state.backend.available ? Promise.resolve() : (backendChecked = backendChecked || detectBackend()));
+  async function paletteFor(r) {
+    if (!r || r.photo || typeof r.image !== 'string' || r.image.indexOf(NF_CDN) !== 0) return null;
+    if (paletteCache[r.id]) return paletteCache[r.id];
+    await ensureBackend();
+    if (!state.backend.thumbs) return null;
+    try {
+      const res = await fetch(API_BASE + '/api/thumb?src=' + encodeURIComponent(r.image.slice(NF_CDN.length)));
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
+      const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, 40, 40);
+      URL.revokeObjectURL(url);
+      const px = x.getImageData(0, 0, 40, 40).data;
+      const bins = {};
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3] < 128) continue;
+        const k = (px[i] >> 5) << 6 | (px[i + 1] >> 5) << 3 | (px[i + 2] >> 5);
+        const b = bins[k] || (bins[k] = [0, 0, 0, 0]);
+        b[0] += px[i]; b[1] += px[i + 1]; b[2] += px[i + 2]; b[3]++;
+      }
+      const total = Object.keys(bins).reduce((t, k) => t + bins[k][3], 0) || 1;
+      const groups = [];      // 비슷한 색끼리 합친다
+      Object.keys(bins).map(k => bins[k]).sort((a, b) => b[3] - a[3]).forEach(b => {
+        const hex = toHex(b[0] / b[3], b[1] / b[3], b[2] / b[3]), lab = hexToLab(hex);
+        const g = groups.filter(gr => deltaE(gr.lab, lab) < 14)[0];
+        if (g) g.n += b[3]; else groups.push({ hex: hex, lab: lab, n: b[3] });
+      });
+      const top = groups.sort((a, b) => b.n - a.n).filter(g => g.n / total >= 0.04).slice(0, 5);
+      const pal = { c: top.map(g => g.hex), w: top.map(g => Math.round(g.n / total * 100) / 100) };
+      if (!pal.c.length) return null;
+      paletteCache[r.id] = pal;
+      const keys = Object.keys(paletteCache);
+      if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete paletteCache[k]);
+      try { localStorage.setItem(PALETTE_KEY, JSON.stringify(paletteCache)); } catch (e) { /* 메모리에만 */ }
+      return pal;
+    } catch (e) { return null; }
+  }
+  // 대표 색에서 읽히는 무드 (흑백·컬러풀·따뜻한·차가운·차분)
+  function paletteMoods(pal) {
+    if (!pal) return [];
+    const labs = pal.c.map(hexToLab), out = [];
+    const chroma = labs.map(l => Math.hypot(l[1], l[2]));
+    const avgC = chroma.reduce((t, v, i) => t + v * (pal.w[i] || 0), 0) / (pal.w.reduce((t, v) => t + v, 0) || 1);
+    if (avgC < 8) out.push('흑백');
+    else if (avgC < 22) out.push('차분');
+    const vivid = labs.filter((l, i) => chroma[i] > 35);
+    if (vivid.length >= 2) out.push('컬러풀');
+    const warm = labs.reduce((t, l, i) => t + (l[1] + l[2]) * (pal.w[i] || 0), 0);
+    if (avgC >= 8 && warm > 12) out.push('따뜻한');
+    if (avgC >= 8 && warm < -6) out.push('차가운');
+    return out;
+  }
+  function workMoods(r, pal) {
+    const text = r.title + ' ' + (r.tags || []).join(' ');
+    const words = MOODS.filter(m => m[1].test(text)).map(m => m[0]);
+    const base = words.length ? words : (CAT_MOODS[r.category] || []);
+    return base.concat(paletteMoods(pal).filter(m => base.indexOf(m) === -1));
+  }
+  function colorSim(pal, hex) {
+    if (!pal || !/^#[0-9A-F]{6}$/i.test(hex || '')) return 0;
+    const p = hexToLab(hex);
+    return pal.c.reduce((best, c, i) => Math.max(best, Math.max(0, 1 - deltaE(hexToLab(c), p) / 60) * [1, 0.85, 0.7, 0.55, 0.45][i]), 0);
+  }
+  function photosForWork(r, pal, limit) {
+    const moods = workMoods(r, pal);
+    const scored = PHOTOS.map(p => {
+      const mood = moods.indexOf(p.mood) !== -1 ? 1 : 0;
+      const score = pal ? 0.6 * colorSim(pal, p.color) + 0.4 * mood : mood;
+      return { p: p, s: score + (hash(r.id + p.id) % 1000) / 1e6 };   // 같은 점수면 작업마다 다른 사진이 나오게
+    }).filter(x => x.s > 0.05).sort((a, b) => b.s - a.s);
+    const per = {}, out = [];
+    scored.forEach(x => { if (out.length < limit && (per[x.p.mood] = (per[x.p.mood] || 0) + 1) <= 3) out.push(x.p); });
+    return { photos: out, moods: moods };
+  }
+  function worksForPhoto(p, limit) {
+    return REFERENCES.map((r, idx) => {
+      const pal = paletteCache[r.id] || null;
+      const mood = workMoods(r, pal).indexOf(p.mood) !== -1 ? 1 : 0;
+      return { r: r, s: (pal ? 0.6 * colorSim(pal, p.color) : 0) + 0.4 * mood, idx: idx };
+    }).filter(x => x.s >= 0.4).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, limit).map(x => x.r);
+  }
+  function renderPhotoMatches(r, pal) {
+    const box = $('#pinPhotos');
+    if (r.photo || !PHOTOS.length) { box.hidden = true; return; }
+    const m = photosForWork(r, pal, 8);
+    box.hidden = !m.photos.length;
+    $('#pinPhotoGrid').innerHTML = m.photos.map(photoCardHTML).join('');
+    const sw = pal ? '<span class="swatches" aria-hidden="true">' + pal.c.slice(0, 3).map(c => '<i style="background:' + esc(c) + '"></i>').join('') + '</span>' : '';
+    $('#pinPhotosNote').innerHTML = (pal ? '이 작업의 대표 색' + sw + '과 ' : '이 작업의 ') + '무드(' + esc(m.moods.slice(0, 3).join('·') || '—') + ')에 가까운 Unsplash 사진이에요. 사진마다 작가와 출처를 밝혀요.';
+  }
+  // Unsplash 규칙: 사진을 실제로 쓰는 순간(여기서는 내 파일집에 담을 때) 다운로드 집계를 한 번 알린다
+  const tracked = new Set();
+  function trackPhotoUse(r) {
+    if (!r || !r.photo || tracked.has(r.id) || !state.backend.photos) return;
+    tracked.add(r.id);
+    fetch(API_BASE + '/api/unsplash/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.unsplashId }) }).catch(() => {});
   }
 
   /* 이미지 크게 보기 */
@@ -1365,21 +1723,38 @@ const DETAIL_IMAGES = {
         tags: (data.categories || []).map(c => String(c).replace(/\s*디자인$/, '')), category: data.suggestedCategory
       });
       if (!draft) throw new Error('작업 정보를 읽지 못했어요.');
-      addDraft = draft;
-      $('#addImg').src = draft.image || '';
-      $('#addImg').alt = draft.title;
-      $('#addThumb').classList.toggle('is-broken', !draft.image);
-      $('#addTitle').textContent = draft.title;
-      $('#addBy').textContent = (draft.author || '작가 미상') + ' · ' + draft.platform + (draft.date ? ' · ' + draft.date : '');
-      $('#addLicense').textContent = draft.license;
-      $('#addCount').textContent = (data.images || []).length ? '작업 이미지 ' + data.images.length + '장' : '';
-      $('#addCategory').innerHTML = CATEGORIES.slice(1).map(c => '<option' + (c === draft.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
-      setAddState('preview');
-      $('#addSave').focus();
+      showAddPreview(draft, (data.images || []).length ? '작업 이미지 ' + data.images.length + '장' : '');
     } catch (e) {
       if (seq !== addSeq) return;
+      // Behance는 서버가 정보를 읽지 못해도 공식 임베드로 담을 수 있다. 제목은 주소에서 만든다
+      const be = /behance\.net\/gallery\/(\d{1,12})(?:\/([^/?#\s]+))?/i.exec(url);
+      if (be && !e.offline) {
+        let slug = '';
+        try { slug = decodeURIComponent(be[2] || '').replace(/[-_]+/g, ' ').trim(); } catch (_) { slug = ''; }
+        const draft = cleanUserRef({ url: 'https://www.behance.net/gallery/' + be[1] + (be[2] ? '/' + be[2] : ''), title: slug || 'Behance 작업', platform: 'Behance', category: '브랜딩' });
+        if (draft) { showAddPreview(draft, 'Behance 미리보기에서 작가·제목을 확인하세요'); return; }
+      }
       setAddState('error', e.offline ? '링크로 추가하려면 ZIP 서버(node server.js)가 켜져 있어야 해요.' : e.message);
     }
+  }
+  function showAddPreview(draft, countText) {
+    addDraft = draft;
+    const thumb = $('#addThumb');
+    const old = thumb.querySelector('iframe');
+    if (old) old.remove();
+    const embed = !draft.image && !!beNum(draft);
+    $('#addImg').hidden = embed;
+    $('#addImg').src = draft.image || '';
+    $('#addImg').alt = draft.title;
+    if (embed) thumb.insertAdjacentHTML('beforeend', embedHTML(draft, 'addref__embed'));
+    thumb.classList.toggle('is-broken', !draft.image && !embed);
+    $('#addTitle').textContent = draft.title;
+    $('#addBy').textContent = (draft.author || (embed ? '작가는 미리보기에 표시돼요' : '작가 미상')) + ' · ' + draft.platform + (draft.date ? ' · ' + draft.date : '');
+    $('#addLicense').textContent = draft.license;
+    $('#addCount').textContent = countText || '';
+    $('#addCategory').innerHTML = CATEGORIES.slice(1).map(c => '<option' + (c === draft.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+    setAddState('preview');
+    $('#addSave').focus();
   }
   function closeAdd() {
     if ($('#addDialog').hidden) return false;
@@ -1458,7 +1833,7 @@ const DETAIL_IMAGES = {
       e.preventDefault();
       openFile(link.closest('.card').getAttribute('data-id'));
     };
-    ['#grid', '#recommendGrid', '#fileSimilar'].forEach(sel => { $(sel).addEventListener('click', onGridClick); });
+    ['#grid', '#recommendGrid', '#fileSimilar', '#pinPhotoGrid'].forEach(sel => { $(sel).addEventListener('click', onGridClick); });
     $('#gridMoreBtn').addEventListener('click', showMore);
     if ('IntersectionObserver' in window) {
       const moreWatcher = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) showMore(); }, { rootMargin: '600px 0px' });
@@ -1496,10 +1871,22 @@ const DETAIL_IMAGES = {
     $('#fileTags').addEventListener('click', e => {
       const tag = e.target.closest('[data-tag]');
       if (!tag) return;
+      const open = byId(state.openId);
       goGrid();
       if (state.view !== 'explore') setView('explore');
-      runSearch(tag.getAttribute('data-tag'));
+      if (open && open.photo) {                 // 사진의 무드 태그는 사진·무드 화면을 그 무드로 연다
+        state.category = PHOTO_CAT; renderChips(); setMood(tag.getAttribute('data-tag'));
+      } else runSearch(tag.getAttribute('data-tag'));
       window.scrollTo({ top: 0 });
+    });
+    $('#photoNote').addEventListener('click', e => {
+      if (!e.target.closest('[data-clear-search]')) return;
+      runSearch('');
+      setCategory(PHOTO_CAT);
+    });
+    $('#moods').addEventListener('click', e => {
+      const m = e.target.closest('[data-mood]');
+      if (m) setMood(m.getAttribute('data-mood'));
     });
     window.addEventListener('hashchange', () => { if (!routeId()) state.navDepth = 0; route(); });
 
