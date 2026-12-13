@@ -710,36 +710,16 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (el) el.firstChild.nodeValue = 'AI가 검색어를 해석하고 레퍼런스를 고르는 중이에요';
   }
 
-  /* AI 검색 중 화면 — 0.4초 넘게 걸릴 때만 띄운다(데모처럼 바로 끝나면 깜빡이지 않게).
-   *  단계는 보통 걸리는 시간에 맞춘 안내이고, 실제 결과가 오면 바로 닫힌다. */
-  let chatCtrl = null, turnUntil = 0, loadingStart = 0, loadingTimer = 0, loadingTick = 0, userSkipped = false;
+  /* AI 검색 중 화면 — 0.4초 넘게 걸릴 때만 띄운다(데모처럼 바로 끝나면 깜빡이지 않게). 애니메이션과 문구 한 줄만.
+   *  결과가 오면 바로 닫힌다. Esc를 누르면 기다리지 않고 데모 해석으로 바로 보여 준다. */
+  let chatCtrl = null, turnUntil = 0, loadingStart = 0, loadingTimer = 0, userSkipped = false;
   function showLoading(q) {
     hideLoading();
     loadingStart = Date.now();
-    loadingTimer = setTimeout(() => {
-      $('#loadingQuery').textContent = '‘' + clip(q, 40) + '’';
-      $('#loading').hidden = false;
-      paintLoading();
-      loadingTick = setInterval(paintLoading, 250);
-    }, 400);
-  }
-  function paintLoading() {
-    const now = Date.now();
-    const steps = document.querySelectorAll('#loadingSteps li');
-    if (turnUntil > now) {
-      $('#loadingTitle').textContent = '무료 AI 차례를 기다리고 있어요';
-      $('#loadingTime').textContent = '무료 AI는 같은 인터넷에서 45초에 한 번 쓸 수 있어요 · ' + Math.ceil((turnUntil - now) / 1000) + '초 뒤에 시작해요';
-      steps.forEach(li => li.className = '');
-      return;
-    }
-    const sec = (now - loadingStart) / 1000;
-    const at = sec < 2 ? 0 : sec < 6 ? 1 : 2;
-    steps.forEach((li, i) => { li.className = i < at ? 'is-done' : i === at ? 'is-now' : ''; });
-    $('#loadingTitle').textContent = 'AI가 레퍼런스를 고르고 있어요';
-    $('#loadingTime').textContent = Math.floor(sec) + '초 지났어요 · 보통 10~20초 걸려요';
+    loadingTimer = setTimeout(() => { $('#loading').hidden = false; }, 400);
   }
   function hideLoading() {
-    clearTimeout(loadingTimer); clearInterval(loadingTick);
+    clearTimeout(loadingTimer);
     $('#loading').hidden = true;
   }
   function skipLoading() {
@@ -1942,7 +1922,6 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       setSettingsStatus(r.msg, r.ok ? 'ok' : 'error');
     });
     $('#aiBox').addEventListener('click', e => { if (e.target.closest('[data-open-settings]')) openSettings(); });
-    $('#loadingSkip').addEventListener('click', skipLoading);
 
     document.addEventListener('keydown', e => {
       if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }

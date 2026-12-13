@@ -468,29 +468,37 @@ html.is-intro body { overflow: hidden; }
 @media (max-width: 720px) { .reveal__logo { font-size: 36px; } }
 
 /* ---------- AI 검색 중 화면 ----------
- * 상단 바 아래를 흰 면으로 덮고 가운데에 진행 상황. 표시는 카드 4장이 차례로 채워지는 작은 표시(레퍼런스를 고르는 모습)와
- * 세 단계, 지난 시간. 무료 AI 차례를 기다릴 때는 남은 시간을 센다. '기다리지 않고 바로 보기'는 데모 해석으로 바로 보여 준다. */
+ * 상단 바 아래를 흰 면으로 덮고 가운데에 바구니 하나와 문구 한 줄만 둔다.
+ * 4:3 네모(레퍼런스)가 왼쪽·오른쪽에서 번갈아 포물선을 그리며 바구니 안으로 던져지고, 들어갈 때마다 바구니가 살짝 눌린다. */
 .loading { position: fixed; left: 0; right: 0; top: var(--topbar-h); bottom: 0; z-index: 18; display: grid; place-items: center; padding: 24px; background: var(--color-bg); animation: fade .2s ease both; }
 body.is-docked .loading { top: calc(var(--topbar-h) + var(--dock-h, 0px)); }
-.loading__inner { width: min(420px, 100%); text-align: center; }
-.loading__mark { display: inline-grid; grid-template-columns: repeat(2, 28px); gap: 6px; margin-bottom: 28px; }
-.loading__mark i { position: relative; width: 28px; height: 21px; border-radius: var(--radius-sm); background: var(--color-surface); overflow: hidden; }
-.loading__mark i::after { content: ""; position: absolute; inset: 0; background: var(--color-ink); opacity: 0; animation: tile 2s var(--ease) infinite; }
-.loading__mark i:nth-child(2)::after { animation-delay: .25s; }
-.loading__mark i:nth-child(4)::after { animation-delay: .5s; }
-.loading__mark i:nth-child(3)::after { animation-delay: .75s; }
-@keyframes tile { 0%, 100% { opacity: 0; } 25%, 55% { opacity: 1; } 80% { opacity: 0; } }
-.loading__query { margin: 0 0 6px; color: var(--color-text-muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.loading__title { margin: 0 0 24px; font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; }
-.loading__steps { display: inline-flex; flex-direction: column; gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; text-align: left; font-size: 14px; color: #B8B8B8; }
-.loading__steps li { display: flex; align-items: center; gap: 10px; transition: color .25s; }
-.loading__steps li::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
-.loading__steps li.is-now { color: var(--color-text); font-weight: 600; }
-.loading__steps li.is-now::before { box-shadow: inset 0 0 0 1.5px var(--color-line); border-top: 0; background: conic-gradient(var(--color-ink) 0 25%, transparent 0); -webkit-mask: radial-gradient(circle, transparent 5.5px, #000 6px); mask: radial-gradient(circle, transparent 5.5px, #000 6px); animation: spin .9s linear infinite; }
-.loading__steps li.is-done { color: var(--color-text-muted); }
-.loading__steps li.is-done::before { box-shadow: none; background: var(--color-ink); -webkit-mask: none; mask: none; content: "✓"; color: var(--color-on-ink); font-size: 10px; line-height: 16px; text-align: center; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.loading__time { margin: 0 0 20px; color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.loading__time:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .loading__mark i::after { animation: none; opacity: .5; } .loading__steps li.is-now::before { animation: none; } }
-@media (max-width: 720px) { .loading__title { font-size: 19px; } }
+.loading__inner { text-align: center; }
+.loading__title { margin: 20px 0 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.basket { position: relative; width: 160px; height: 120px; margin: 0 auto; }
+.basket__body { position: absolute; z-index: 1; left: 50%; bottom: 0; width: 76px; height: 46px; margin-left: -38px; border: 2.5px solid var(--color-ink); border-top: 0; border-radius: 0 0 12px 12px; background: var(--color-bg); transform-origin: 50% 100%; animation: basket .8s var(--ease) .08s infinite; }
+.basket__body::before { content: ""; position: absolute; left: -8px; right: -8px; top: 0; height: 2.5px; border-radius: 2px; background: var(--color-ink); }
+.basket__tile { position: absolute; left: 50%; top: 50%; width: 22px; height: 16.5px; margin: -8px 0 0 -11px; border-radius: 3px; background: var(--color-ink); opacity: 0; animation: toss-l 2.4s cubic-bezier(.3,.1,.5,1) infinite; }
+.basket__tile:nth-child(2) { background: var(--color-ai); animation-name: toss-r; animation-delay: .8s; }
+.basket__tile:nth-child(3) { background: var(--color-line-strong); animation-delay: 1.6s; }
+/* 왼쪽에서: 떠오르며 돌다가 바구니 가운데 위에서 떨어져 안으로 사라진다 (바구니 몸통이 앞을 가린다) */
+@keyframes toss-l {
+  0%   { opacity: 0; transform: translate(-62px, 10px) rotate(-30deg); }
+  10%  { opacity: 1; }
+  35%  { transform: translate(-30px, -44px) rotate(40deg); }
+  55%  { transform: translate(0, -36px) rotate(110deg); }
+  70%  { opacity: 1; transform: translate(0, 34px) rotate(180deg); }
+  71%, 100% { opacity: 0; transform: translate(0, 34px) rotate(180deg); }
+}
+@keyframes toss-r {
+  0%   { opacity: 0; transform: translate(62px, 10px) rotate(30deg); }
+  10%  { opacity: 1; }
+  35%  { transform: translate(30px, -44px) rotate(-40deg); }
+  55%  { transform: translate(0, -36px) rotate(-110deg); }
+  70%  { opacity: 1; transform: translate(0, 34px) rotate(-180deg); }
+  71%, 100% { opacity: 0; transform: translate(0, 34px) rotate(-180deg); }
+}
+@keyframes basket { 0% { transform: scale(1, 1); } 12% { transform: scale(1.04, .94); } 30%, 100% { transform: scale(1, 1); } }
+@media (prefers-reduced-motion: reduce) {
+  .basket__tile, .basket__body { animation: none; }
+  .basket__tile { opacity: 1; transform: translate(0, 22px); }
+}
