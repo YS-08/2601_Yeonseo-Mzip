@@ -478,7 +478,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
  *
  * [AI 검색 흐름]
  *  검색 문장 → AI가 의도 해석(분야·무드·키워드) → 카탈로그에서 관련 레퍼런스 선택
- *  + 카탈로그에 없는 방향은 "AI 제안" 레퍼런스(더미)로 생성 → 화면에 표시
+ *  (실제 작업만 보여 준다. 카탈로그에 없는 작업을 지어내지 않는다)
  * 실제 서비스에서는 ReferenceProvider.search 안의 호출을 서버(API)로 교체하면 된다.
  * ------------------------------------------------------------------ */
 (function () {
@@ -536,147 +536,6 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return h >>> 0; }
   const allItems = () => REFERENCES.concat(Object.keys(registry).map(k => registry[k]));
 
-  /* ---------- 이미지 생성 (AI 제안 레퍼런스용 SVG) ---------- */
-  const RATIO_H = { '1:1': 600, '4:3': 450, '3:4': 800, '4:5': 750, '16:10': 375 };
-  const KIND_BY_CAT = { '브랜딩': 'brand', '포스터': 'poster', '웹/UI': 'ui', '타이포': 'typo', '일러스트': 'illust', '패키지': 'package' };
-  const RATIOS_BY_KIND = { brand: ['1:1', '4:3', '3:4'], poster: ['3:4', '4:5'], ui: ['4:3', '16:10', '3:4'], typo: ['1:1', '4:5', '4:3'], illust: ['4:3', '1:1', '3:4'], package: ['1:1', '4:5'] };
-  const DEFAULT_PALETTE = ['#F4EDE4', '#E4572E', '#22313F'];
-
-  const f1 = x => Math.round(x * 10) / 10;
-  const rect = (x, y, w, h, fill, ex) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}"${ex ? ' ' + ex : ''}/>`;
-  const circ = (cx, cy, r, fill, ex) => `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="${fill}"${ex ? ' ' + ex : ''}/>`;
-  function shade(hex, f) {
-    const h = hex.slice(1);
-    const m = c => Math.round(f >= 0 ? c + (255 - c) * f : c * (1 + f));
-    return '#' + [0, 2, 4].map(i => m(parseInt(h.substr(i, 2), 16)).toString(16).padStart(2, '0')).join('').toUpperCase();
-  }
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  }
-
-  const DRAW = {
-    brand(w, h, p, rnd, n) {
-      const cx = w / 2, cy = h * 0.40, r = w * 0.17, v = n % 3;
-      let s = rect(0, 0, w, h, p[0]);
-      if (v === 0) {
-        s += circ(cx, cy, r, p[1]);
-        s += `<path d="M${f1(cx - r)},${f1(cy)} A${f1(r)},${f1(r)} 0 0 0 ${f1(cx + r)},${f1(cy)} Z" fill="${p[2]}"/>`;
-      } else if (v === 1) {
-        s += rect(cx - r, cy - r, 2 * r, 2 * r, p[1], `rx="${f1(r * 0.25)}" transform="rotate(45 ${f1(cx)} ${f1(cy)})"`);
-        s += circ(cx, cy, r * 0.35, p[0]);
-      } else {
-        s += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="none" stroke="${p[1]}" stroke-width="${f1(r * 0.28)}"/>`;
-        s += circ(cx + r * 0.55, cy - r * 0.55, r * 0.28, p[2]);
-      }
-      const by = h * 0.64;
-      s += rect(w * 0.30, by, w * 0.40, h * 0.035, p[2], `rx="${f1(h * 0.0175)}"`);
-      s += rect(w * 0.38, by + h * 0.06, w * 0.24, h * 0.018, p[2], `rx="${f1(h * 0.009)}" opacity=".35"`);
-      const sw = h * 0.045;
-      [p[1], p[2], shade(p[1], 0.5)].forEach((c, i) => { s += circ(w / 2 + (i - 1) * sw * 2.6, h * 0.88, sw, c); });
-      return s;
-    },
-    poster(w, h, p, rnd, n) {
-      const v = n % 3;
-      let s = rect(0, 0, w, h, p[0]);
-      if (v === 0) {
-        s += circ(w * 0.5, h * 0.42, w * 0.30, p[1]);
-        s += rect(w * 0.12, h * 0.60, w * 0.76, h * 0.08, p[2]);
-      } else if (v === 1) {
-        s += rect(w * 0.10, h * 0.08, w * 0.45, h * 0.55, p[1]);
-        s += circ(w * 0.62, h * 0.52, w * 0.22, p[2]);
-      } else {
-        for (let i = 0; i < 5; i++) s += rect(w * 0.1, h * (0.10 + i * 0.10), w * (0.8 - i * 0.12), h * 0.07, i % 2 === 0 ? p[1] : p[2]);
-      }
-      s += rect(w * 0.10, h * 0.78, w * 0.55, h * 0.04, p[2]);
-      s += rect(w * 0.10, h * 0.85, w * 0.32, h * 0.018, p[2], 'opacity=".5"');
-      s += rect(w * 0.10, h * 0.89, w * 0.22, h * 0.018, p[2], 'opacity=".5"');
-      return s;
-    },
-    ui(w, h, p, rnd, n) {
-      const pad = w * 0.07, card = shade(p[0], 0.6);
-      let s = rect(0, 0, w, h, p[0]);
-      s += rect(pad, pad, w - 2 * pad, h - 2 * pad, card, 'rx="14"');
-      s += rect(pad, pad, w - 2 * pad, h * 0.09, p[2], 'rx="14"');
-      for (let i = 0; i < 3; i++) s += circ(pad + 22 + i * 18, pad + h * 0.045, 5, card, 'opacity=".7"');
-      const top = pad + h * 0.13;
-      if (n % 2 === 0) {
-        const cw = (w - 2 * pad - 42) / 2;
-        for (let i = 0; i < 2; i++) s += rect(pad + 14 + i * (cw + 14), top, cw, h * 0.26, p[1], `rx="10" opacity="${i === 0 ? 1 : 0.55}"`);
-        for (let j = 0; j < 3; j++) s += rect(pad + 14, top + h * 0.31 + j * h * 0.09, (w - 2 * pad - 28) * (0.9 - j * 0.2), h * 0.04, p[2], `rx="6" opacity="${j ? 0.25 : 0.5}"`);
-      } else {
-        s += rect(pad + 14, top, w - 2 * pad - 28, h * 0.30, p[1], 'rx="10"');
-        s += circ(w * 0.5, top + h * 0.15, h * 0.07, card, 'opacity=".85"');
-        for (let j = 0; j < 3; j++) s += rect(pad + 14 + j * ((w - 2 * pad - 28) / 3), top + h * 0.35, (w - 2 * pad - 28) / 3 - 10, h * 0.16, p[2], `rx="8" opacity="${f1(0.18 + j * 0.12)}"`);
-      }
-      return s;
-    },
-    typo(w, h, p, rnd, n, letter) {
-      const fs = Math.min(w, h) * 0.62;
-      let s = rect(0, 0, w, h, p[0]);
-      s += `<text x="${f1(w * 0.08)}" y="${f1(h * 0.68)}" font-family="Georgia, Apple SD Gothic Neo, Malgun Gothic, serif" font-size="${f1(fs)}" font-weight="700" fill="${p[1]}">${esc(letter || 'Aa')}</text>`;
-      s += rect(w * 0.08, h * 0.78, w * 0.84, 2, p[2]);
-      for (let i = 0; i < 3; i++) s += rect(w * 0.08, h * (0.83 + i * 0.045), w * (0.6 - i * 0.14), h * 0.016, p[2], 'opacity=".55"');
-      s += circ(w * 0.84, h * 0.18, Math.min(w, h) * 0.06, p[2]);
-      return s;
-    },
-    illust(w, h, p, rnd) {
-      let s = rect(0, 0, w, h, p[0]) + circ(w * 0.7, h * 0.28, w * 0.13, p[1]);
-      for (let i = 0; i < 3; i++) {
-        const y = h * (0.55 + i * 0.13), c = [p[2], shade(p[2], -0.15), shade(p[2], -0.32)][i], amp = h * (0.06 + rnd() * 0.04);
-        s += `<path d="M0,${f1(y)} C${f1(w * 0.25)},${f1(y - amp * 2)} ${f1(w * 0.5)},${f1(y + amp * 2)} ${f1(w * 0.75)},${f1(y - amp)} S${w},${f1(y)} ${w},${f1(y)} L${w},${h} L0,${h} Z" fill="${c}"/>`;
-      }
-      for (let i = 0; i < 4; i++) s += circ((0.08 + rnd() * 0.47) * w, (0.08 + rnd() * 0.34) * h, (0.03 + rnd() * 0.03) * w, p[1], 'opacity=".55"');
-      return s;
-    },
-    package(w, h, p) {
-      const bw = w * 0.46, bh = h * 0.40, x = w * 0.24, y = h * 0.34, d = w * 0.14;
-      let s = rect(0, 0, w, h, p[0]);
-      s += `<polygon points="${f1(x)},${f1(y)} ${f1(x + d)},${f1(y - d * 0.7)} ${f1(x + bw + d)},${f1(y - d * 0.7)} ${f1(x + bw)},${f1(y)}" fill="${shade(p[1], 0.35)}"/>`;
-      s += `<polygon points="${f1(x + bw)},${f1(y)} ${f1(x + bw + d)},${f1(y - d * 0.7)} ${f1(x + bw + d)},${f1(y + bh - d * 0.7)} ${f1(x + bw)},${f1(y + bh)}" fill="${shade(p[1], -0.2)}"/>`;
-      s += rect(x, y, bw, bh, p[1]);
-      s += circ(x + bw / 2, y + bh * 0.45, bw * 0.17, p[0], 'opacity=".92"');
-      s += rect(x + bw * 0.28, y + bh * 0.76, bw * 0.44, bh * 0.06, p[2], 'rx="3"');
-      s += `<ellipse cx="${f1(x + bw / 2 + d / 2)}" cy="${f1(y + bh + h * 0.03)}" rx="${f1(bw * 0.62)}" ry="${f1(h * 0.018)}" fill="${p[2]}" opacity=".18"/>`;
-      return s;
-    }
-  };
-
-  function makeImage(item) {
-    const w = 600, h = RATIO_H[item.ratio] || 600, seed = hash(item.id);
-    const body = DRAW[item.kind](w, h, item.colors, rng(seed), seed % 9, item.letter);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-
-  /* ---------- AI 레퍼런스 정리 (외부 응답은 항상 검증 후 사용) ---------- */
-  function cleanItem(raw, id, fallbackCat) {
-    if (!raw || typeof raw !== 'object') return null;
-    const category = CATEGORIES.indexOf(raw.category) > 0 ? raw.category : fallbackCat;
-    if (!category) return null;
-    const kind = KIND_BY_CAT[category];
-    const colors = (Array.isArray(raw.colors) ? raw.colors : []).filter(c => /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 3);
-    while (colors.length < 3) colors.push(DEFAULT_PALETTE[colors.length]);
-    const tags = strList(raw.tags, 5);
-    const letter = (typeof raw.letter === 'string' ? raw.letter.match(/[A-Za-z0-9가-힣]{1,2}/) : null);
-    const ratios = RATIOS_BY_KIND[kind];
-    return {
-      id: id, title: clip(raw.title, 40) || '제목 없는 레퍼런스', category: category,
-      tags: tags.length ? tags : ['감성'], desc: clip(raw.desc, 120), colors: colors, kind: kind,
-      ratio: RATIO_H[raw.ratio] && ratios.indexOf(raw.ratio) !== -1 ? raw.ratio : ratios[hash(id) % ratios.length],
-      letter: letter ? letter[0] : 'Aa', ai: true, reason: clip(raw.reason, 80),
-      platform: 'AI 생성 예시', author: 'ZIP AI', url: '', date: '',
-      license: '더미 데이터 · 실제 출처가 아닙니다'
-    };
-  }
-  function registerItem(raw, id, fallbackCat) {
-    const it = cleanItem(raw, id, fallbackCat);
-    if (!it) return null;
-    it.image = makeImage(it);
-    registry[it.id] = it;
-    return it;
-  }
-
   /* ---------- 저장소 (localStorage가 막힌 환경에서는 메모리만 사용) ---------- */
   function loadSaved() {
     try {
@@ -685,8 +544,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         const o = JSON.parse(raw);
         (o.items || []).forEach(it => {
           if (!it || typeof it.id !== 'string') return;
-          if (/^ai-/.test(it.id)) registerItem(it, it.id, '브랜딩');
-          else if (it.photo) { const p = cleanSavedPhoto(it); if (p && !REF_MAP[p.id]) registry[p.id] = p; }
+          if (it.photo) { const p = cleanSavedPhoto(it); if (p && !REF_MAP[p.id]) registry[p.id] = p; }
           else if (it.user) { const u = cleanUserRef(it); if (u) registry[u.id] = u; }
         });
         return (Array.isArray(o.ids) ? o.ids : []).filter(byId);
@@ -752,14 +610,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       '  "tags": ["무드 키워드 최대 5개"],',
       '  "keywords": ["핵심 단어 최대 4개"],',
       '  "behance": ["Behance에서 이 의도로 찾을 영어 검색어 최대 3개 (예: cozy cafe logo)"],',
-      '  "picks": [{"id": "카탈로그 id", "reason": "이 검색에 맞는 이유 (40자 이내)"}],',
-      '  "ideas": [{"title": "제목", "category": "분야", "tags": ["무드 2~4개"], "desc": "설명 60자 이내", "colors": ["#RRGGBB 배경", "#RRGGBB 포인트", "#RRGGBB 어두운 보조색"], "letter": "타이포일 때 보여줄 글자 1~2자", "reason": "이유 40자 이내"}]',
+      '  "picks": [{"id": "카탈로그 id", "reason": "이 검색에 맞는 이유 (40자 이내)"}]',
       '}',
       '',
       '[규칙]',
-      '- picks는 카탈로그에 실제로 있는 id만, 관련도 높은 순으로 최대 8개. 관련이 약하면 적게 고르거나 빈 배열로 둔다.',
-      '- ideas는 검색 의도를 직접 반영한 새 아이디어 4개. 분야와 색 조합이 서로 겹치지 않게 한다.',
-      '- colors의 첫 색은 배경(매우 밝거나 어두운 톤), 둘째는 포인트, 셋째는 배경과 대비되는 색이다.'
+      '- picks는 카탈로그에 실제로 있는 id만, 관련도 높은 순으로 최대 12개. 관련이 약하면 적게 고르거나 빈 배열로 둔다.',
+      '- 카탈로그에 없는 작업을 지어내지 않는다.'
     ].join('\n');
   }
 
@@ -829,7 +685,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   async function searchWithAI(q) {
     const text = await callChat([{ role: 'system', content: buildSystemPrompt(q) }, { role: 'user', content: q }]);
     const result = normalizeAi(parseJson(text), q, 'ai', '');
-    if (!result.items.length) { const e = new Error('no-items'); e.empty = true; throw e; }
+    // 맞는 실제 작업이 없으면 지어내지 않고 빈 결과로 보여 준다 (빈 상태에서 다른 검색을 권한다)
     result.model = modelInUse();
     return result;
   }
@@ -866,14 +722,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     parsed = parsed && typeof parsed === 'object' ? parsed : {};
     const cats = strList(parsed.categories, 2).filter(c => CATEGORIES.indexOf(c) > 0);
     const reasons = {}, items = [];
-    [].concat(parsed.picks || parsed.recommendations || parsed.results || []).slice(0, 10).forEach(p => {
+    [].concat(parsed.picks || parsed.recommendations || parsed.results || []).slice(0, 12).forEach(p => {
       const id = typeof p === 'string' ? p : p && p.id;
       if (REF_MAP[id] && !(id in reasons)) { items.push(REF_MAP[id]); reasons[id] = clip(p && p.reason, 80); }
-    });
-    [].concat(parsed.ideas || parsed.suggestions || []).slice(0, 6).forEach(raw => {
-      const key = 'ai-' + hash(q + '|' + (raw && raw.title) + '|' + (raw && raw.category)).toString(36);
-      const it = registerItem(raw, key, cats[0] || '브랜딩');
-      if (it && !items.some(x => x.id === it.id)) items.push(it);
     });
     return {
       mode: mode, note: note || '', categories: cats, tags: strList(parsed.tags, 5), keywords: strList(parsed.keywords, 4),
@@ -908,16 +759,6 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     [['병원', '의료', '헬스', '금융', '신뢰'], { tags: ['차가운', '미니멀'] }],
     [['개발자', '코드', '다크'], { tags: ['차가운', '모던'] }]
   ];
-  const PALETTES = {
-    '미니멀': ['#F4F1EC', '#2F4B6E', '#1E2A38'], '심플': ['#F4F1EC', '#2F4B6E', '#1E2A38'],
-    '레트로': ['#F7E3BE', '#D1495B', '#30638E'], '빈티지': ['#EFE6D8', '#7A2E2E', '#3B3B3B'],
-    '컬러풀': ['#FFF3C4', '#FF5D8F', '#3A86FF'], '팝': ['#FFF1F0', '#FF6F91', '#845EC2'],
-    '따뜻한': ['#F6EBDD', '#C4672D', '#4A2E1B'], '차가운': ['#EAF2F8', '#3C78B4', '#1C3552'],
-    '대담한': ['#F2C14E', '#E4572E', '#1F2933'], '감성': ['#F3E6E3', '#B5707D', '#4B2E3A'],
-    '자연': ['#E9EDDF', '#5B7B4A', '#2B3A24'], '몽환': ['#E9E4F5', '#8A6FD1', '#2C2457'],
-    '힙': ['#1B1B2F', '#F72585', '#4CC9F0'], '모던': ['#F1F3F5', '#4C6EF5', '#212529'], '차분': ['#E6ECE8', '#4F7C6C', '#25332D']
-  };
-  const SUFFIX = { '브랜딩': '브랜드 아이덴티티', '포스터': '포스터 시안', '웹/UI': '웹 화면 시안', '타이포': '타이포 스페시멘', '일러스트': '일러스트', '패키지': '패키지 시안' };
   const STOP = ['추천', '해줘', '보여줘', '찾아줘', '느낌', '스타일', '디자인', '레퍼런스', '같은', '있는', '위한', '관련', '그리고', '어울리는', '타깃의', '느낌의'];
 
   function demoSearch(q, reason, detail) {
@@ -939,7 +780,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       r.tags.forEach(t => { if (tags.indexOf(t) !== -1) s += 2; });
       keywords.forEach(k => { if ((r.title + r.desc + r.author + r.tags.join(' ')).toLowerCase().indexOf(k.toLowerCase()) !== -1) s += 1; });
       return { r: r, s: s, idx: idx };
-    }).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, 8);
+    }).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.idx - b.idx).slice(0, 12);
 
     const reasons = {}, items = [];
     scored.forEach(x => {
@@ -948,23 +789,6 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       reasons[x.r.id] = hit.length ? hit.join('·') + ' 무드가 검색어와 맞아요' : (cats.indexOf(x.r.category) !== -1 ? x.r.category + ' 분야예요' : '검색어와 비슷한 키워드가 있어요');
     });
 
-    const targetCats = cats.length ? cats : ['브랜딩', '포스터', '웹/UI', '일러스트'];
-    const moods = tags.length ? tags : ['모던', '미니멀'];
-    const kw = keywords[0] || '새로운';
-    for (let i = 0; i < 4; i++) {
-      const cat = targetCats[i % targetCats.length];
-      const m1 = moods[i % moods.length], m2 = moods[(i + 1) % moods.length];
-      const round = Math.floor(i / targetCats.length);
-      const palKey = round ? m2 : m1;
-      const mood = m1 === m2 ? [m1] : [m1, m2];
-      const raw = {
-        title: kw + ' ' + SUFFIX[cat] + (round ? ' ' + (round + 1) + '안' : ''), category: cat, tags: mood,
-        desc: mood.join('·') + ' 무드로 ‘' + kw + '’ 주제를 풀어낸 ' + cat + ' 예시입니다. (데모 데이터)',
-        colors: PALETTES[palKey] || DEFAULT_PALETTE, letter: kw.charAt(0), reason: '검색어를 바탕으로 만든 데모 제안이에요'
-      };
-      const it = registerItem(raw, 'ai-' + hash(q + '|' + raw.title + '|' + cat).toString(36), cat);
-      if (it) items.push(it);
-    }
     return {
       mode: 'demo',
       note: reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
@@ -1154,8 +978,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         $('#emptyTitle').textContent = '아직 담은 레퍼런스가 없어요';
         $('#emptyDesc').textContent = '탐색에서 마음에 드는 레퍼런스를 저장하거나 오른쪽 아래 파일집으로 끌어다 놓아 보세요.';
       } else {
-        $('#emptyTitle').textContent = '이 카테고리에는 결과가 없어요';
-        $('#emptyDesc').textContent = '카테고리를 전체로 바꾸거나 다른 문장으로 검색해 보세요.';
+        const searched = state.view === 'explore' && state.aiResult && state.category === ALL;
+        $('#emptyTitle').textContent = searched ? '검색과 맞는 레퍼런스를 찾지 못했어요' : '이 카테고리에는 결과가 없어요';
+        $('#emptyDesc').textContent = searched ? '분야나 무드를 넣어 다른 문장으로 검색하거나, 위의 Behance 링크에서 더 찾아보세요.' : '카테고리를 전체로 바꾸거나 다른 문장으로 검색해 보세요.';
       }
     }
     renderRecommend();
