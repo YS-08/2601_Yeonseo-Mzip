@@ -69,7 +69,7 @@ img { display: block; max-width: 100%; }
 /* ---------- 상단 바: 로고 · 탭 · 검색(항상 노출) · AI 상태 ---------- */
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--color-bg); border-bottom: 1px solid var(--color-line); }
 .topbar__inner { max-width: var(--maxw-wide); height: var(--topbar-h); margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 16px; }
-.logo { flex: none; display: inline-flex; align-items: baseline; gap: 5px; color: var(--color-text); text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.logo { flex: none; display: inline-flex; white-space: nowrap; align-items: baseline; gap: 5px; color: var(--color-text); text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
 .logo span { font-size: 12px; font-weight: 600; color: var(--color-text-muted); letter-spacing: 0; }
 .tabs { flex: none; display: flex; gap: 2px; }
 .tab { display: inline-flex; align-items: center; height: 40px; border: 0; background: transparent; color: var(--color-text-muted); padding: 0 12px; border-radius: var(--radius); font-size: 14px; font-weight: 600; }
@@ -460,7 +460,7 @@ html.is-intro .reveal { position: fixed; inset: 0; z-index: 70; display: grid; p
 .reveal__word { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
 .reveal__char { display: inline-block; transform: translateY(110%); will-change: transform; }
 /* '집': 작은 글자(상단 로고와 같은 0.6배·600·muted)가 자리를 잡고, 강조용 큰 글자(영문과 같은 크기·800·ink)가 그 위에 겹쳐 있다가 작아지며 사라진다 */
-.reveal__sub { position: relative; display: inline-block; font-size: 0.6em; letter-spacing: 0; }
+.reveal__sub { position: relative; display: inline-block; font-size: 0.6em; letter-spacing: 0; white-space: nowrap; }
 .reveal__sub-s { display: inline-block; font-weight: 600; color: var(--color-text-muted); opacity: 0; }
 .reveal__sub-b { position: absolute; left: 0; bottom: 0; font-size: 1.6667em; font-weight: 800; line-height: 1.2; color: var(--color-text); opacity: 0; transform-origin: 0 100%; will-change: transform, opacity; white-space: nowrap; }
 html.is-intro .topbar__inner > *, html.is-intro #main, html.is-intro .footer, html.is-intro .dock { opacity: 0; }

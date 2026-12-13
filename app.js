@@ -629,7 +629,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
 
   /* AI 연결 방식
-   *  server : ZIP 서버(node server.js)에 AI 키가 있으면 서버가 대신 부른다.
+   *  server : M-ZIP 서버(node server.js)에 AI 키가 있으면 서버가 대신 부른다.
    *  public : 서버가 없거나(GitHub Pages 등) 키가 없으면, 키 없이 쓸 수 있는 무료 공개 AI(Pollinations)를 브라우저가 직접 부른다.
    *           같은 인터넷 주소에서 45초에 한 번까지라, 그보다 빨리 검색하면 남은 시간을 보여 주며 기다렸다가 보낸다.
    *           한도에 걸렸다는 답(402·429, 'Retry after N s')이 오면 그 시간만큼 기다려 한 번 더 보낸다. 그래도 안 되면 데모 해석으로 대신한다.
@@ -1282,10 +1282,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       : esc(r.platform || '');
     $('#fileLicense').textContent = r.license;
     $('#fileNote').textContent = beNum(r)
-      ? '이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 받지 않고 Behance가 공식으로 제공하는 미리보기를 그대로 보여 줘요. 작업을 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
+      ? '이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 받지 않고 Behance가 공식으로 제공하는 미리보기를 그대로 보여 줘요. 작업을 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
       : r.photo
-      ? '사진과 저작권은 사진작가에게 있어요. ZIP은 Unsplash가 제공한 주소로 사진을 그대로 보여 주고, 작가와 Unsplash를 함께 밝혀요.'
-      : '이미지와 저작권은 원작자에게 있어요. ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.';
+      ? '사진과 저작권은 사진작가에게 있어요. M-ZIP은 Unsplash가 제공한 주소로 사진을 그대로 보여 주고, 작가와 Unsplash를 함께 밝혀요.'
+      : '이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.';
     // 아래 이어 보기: 작업이면 비슷한 작업 + 색감·무드가 비슷한 사진, 사진이면 무드가 비슷한 작업
     const more = r.photo ? worksForPhoto(r, 20) : ReferenceProvider.similar(r, 20);
     $('#pinMoreTitle').textContent = r.photo ? '이 사진과 무드가 비슷한 작업' : '비슷한 무드 더 보기';
@@ -1303,7 +1303,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       });
     }
     updateFileSaveButton();
-    document.title = r.title + ' — ZIP';
+    document.title = r.title + ' — M-ZIP';
     loadGallery(r);
   }
   function route() {
@@ -1404,7 +1404,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
   /* ---------- Behance: 공식 임베드로 보여 주고, 검색과 잇는다 ----------
    *  Behance는 화면 전체를 다른 사이트에 넣는 것과 서버 요청을 막지만, 작업마다 공식 임베드(대표 이미지·제목·작가)를 제공한다.
-   *  ZIP은 이미지를 받지 않고 그 임베드를 그대로 띄운다. 검색에서는 AI가 고른 영어 검색어로 Behance 검색 링크를 주고,
+   *  M-ZIP은 이미지를 받지 않고 그 임베드를 그대로 띄운다. 검색에서는 AI가 고른 영어 검색어로 Behance 검색 링크를 주고,
    *  서버에 검색 키(BRAVE_API_KEY)가 있으면 Behance 작업 주소를 찾아 결과 끝에 더한다. */
   const beNum = r => (r && /^be-\d{1,12}$/.test(r.id) ? r.id.slice(3) : '');
   const behanceSearchUrl = q => 'https://www.behance.net/search/projects?search=' + encodeURIComponent(q);
@@ -1468,7 +1468,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       list.innerHTML = embedHTML(r, 'gallery__embed');
       return;
     }
-    if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 ZIP 서버(node server.js)가 켜져 있을 때 원본에서 불러와요.' + origin; return; }
+    if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 M-ZIP 서버(node server.js)가 켜져 있을 때 원본에서 불러와요.' + origin; return; }
     if (kind === 'error') { $('#galleryCount').textContent = ''; note.innerHTML = esc(data || '작업 이미지를 불러오지 못했어요.') + origin; return; }
     galleryImages = cleanImages(data.images);
     const total = Math.max(Number(data.total) || 0, galleryImages.length);
@@ -1703,7 +1703,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         const draft = cleanUserRef({ url: 'https://www.behance.net/gallery/' + be[1] + (be[2] ? '/' + be[2] : ''), title: slug || 'Behance 작업', platform: 'Behance', category: '브랜딩' });
         if (draft) { showAddPreview(draft, 'Behance 미리보기에서 작가·제목을 확인하세요'); return; }
       }
-      setAddState('error', e.offline ? '링크로 추가하려면 ZIP 서버(node server.js)가 켜져 있어야 해요.' : e.message);
+      setAddState('error', e.offline ? '링크로 추가하려면 M-ZIP 서버(node server.js)가 켜져 있어야 해요.' : e.message);
     }
   }
   function showAddPreview(draft, countText) {
@@ -1775,11 +1775,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (!v.trim() && state.query && !state.openId) runSearch('');
     }));
 
+    // 로고: 어디서든 첫 화면으로. 검색한 상태였다면 검색어·결과·분류 선택을 모두 지우고 처음 모습으로 돌아간다
     $('#logo').addEventListener('click', e => {
       e.preventDefault();
       const fromGrid = state.view === 'explore' && !state.openId;
       goGrid();
       if (state.view !== 'explore') setView('explore');
+      if (state.query || state.aiResult || state.category !== ALL) { state.category = ALL; setSearchText(''); runSearch(''); }
       if (fromGrid) glideTo(0); else window.scrollTo({ top: 0 });
     });
     document.querySelector('.hero__more').addEventListener('click', e => { e.preventDefault(); glideTo(browseTop()); });
