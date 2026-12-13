@@ -772,8 +772,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     }
   }
 
-  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : 'none');
-  const modelInUse = () => state.backend.model || 'server';
+  /* AI 연결 방식
+   *  server : ZIP 서버(node server.js)에 AI 키가 있으면 서버가 대신 부른다.
+   *  public : 서버가 없거나(GitHub Pages 등) 키가 없으면, 키 없이 쓸 수 있는 무료 공개 AI(Pollinations)를 브라우저가 직접 부른다.
+   *           한 사람당 약 15초에 한 번까지라, 그보다 빨리 검색하면 잠시 기다렸다가 보낸다. 실패하면 데모 해석으로 대신한다.
+   *  none   : 공개 AI를 끈 경우(window.ZIP_PUBLIC_AI = false) */
+  const PUBLIC_AI = window.ZIP_PUBLIC_AI === false ? null : { url: 'https://text.pollinations.ai/openai', model: 'openai', name: 'Pollinations 무료 AI', gap: 15000 };
+  let publicLast = 0;
+  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : PUBLIC_AI ? 'public' : 'none');
+  const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : state.backend.model || 'server');
 
   function describeError(err) {
     const m = err && err.message ? ' (' + clip(err.message, 140) + ')' : '';
@@ -782,17 +789,17 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (err && (err.status === 401 || err.status === 403)) return '서버의 AI 인증 설정에 문제가 있어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 404) return 'AI 서버 주소 또는 모델 설정을 찾을 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 429 && /credit|quota|billing/i.test(err.message || '')) return 'OpenAI 계정에 남은 크레딧이 없어 AI를 쓸 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
-    if (err && err.status === 429) return 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요' + m + '.';
+    if (err && err.status === 429) return (chatMode() === 'public' ? '무료 공개 AI는 잠깐에 한 번만 쓸 수 있어요. 15초쯤 뒤에 다시 검색해 주세요' : 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요') + m + '.';
     if (err && /api key not valid|api_key_invalid|invalid api key/i.test(err.message || '')) return '서버의 AI 키가 올바르지 않아요. .env 의 OPENAI_API_KEY 를 확인해 주세요' + m + '.';
     if (err && /model/i.test(err.message || '') && /not found|not supported|is not|invalid/i.test(err.message || '')) return '서버에 설정한 AI 모델 이름을 찾을 수 없어요. .env 의 OPENAI_MODEL 을 확인해 주세요' + m + '.';
     if (err && err.status) return 'AI 서버 오류 ' + err.status + m + '.';
     if (err instanceof SyntaxError) return 'AI 응답 형식이 올바르지 않았어요. 다시 시도해 주세요.';
-    return 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지(node server.js) 확인해 주세요.';
+    return chatMode() === 'public' ? '무료 공개 AI에 연결하지 못했어요. 인터넷 연결을 확인하거나 잠시 뒤에 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지(node server.js) 확인해 주세요.';
   }
 
   async function httpError(res) {
     let msg = '';
-    try { const j = await res.json(); msg = (j && j.error && (j.error.message || j.error)) || ''; } catch (e) { /* 무시 */ }
+    try { let j = await res.json(); if (Array.isArray(j)) j = j[0]; msg = (j && j.error && (j.error.message || j.error)) || (j && j.message) || ''; } catch (e) { /* 무시 */ }
     const err = new Error(typeof msg === 'string' ? msg : ''); err.status = res.status; return err;
   }
 
@@ -801,7 +808,16 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs || AI_CONFIG.timeoutMs);
     try {
-      const res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
+      let res;
+      if (chatMode() === 'public') {
+        const wait = publicLast + PUBLIC_AI.gap - Date.now();
+        if (wait > 0) await new Promise(r => setTimeout(r, wait));
+        publicLast = Date.now();
+        res = await fetch(PUBLIC_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: PUBLIC_AI.model, messages: messages, response_format: { type: 'json_object' }, private: true }) });
+      } else {
+        res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
+      }
       if (!res.ok) throw await httpError(res);
       const data = await res.json();
       const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
@@ -962,7 +978,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* ---------- 레퍼런스 공급자 (API 교체 지점) ---------- */
   const ReferenceProvider = {
     async search(q) {
-      if (chatMode() === 'none') await detectBackend(); // 서버가 늦게 켜졌을 수 있어 한 번 더 확인
+      if (!state.backend.available) await detectBackend(); // 서버가 늦게 켜졌을 수 있어 한 번 더 확인 (서버가 있으면 서버 AI를 먼저 쓴다)
       if (chatMode() === 'none') return demoSearch(q, 'offline');
       try { return await searchWithAI(q); }
       catch (err) { return demoSearch(q, 'error', describeError(err)); }
@@ -1049,14 +1065,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#dockCount').textContent = state.saved.length;
   }
   function renderAiStatus() {
-    const on = chatMode() === 'server';
-    $('#settingsBtn').classList.toggle('is-on', on);
-    $('#settingsLabel').textContent = on ? 'AI 연결됨' : 'AI 연결 안 됨';
+    const mode = chatMode();
+    $('#settingsBtn').classList.toggle('is-on', mode !== 'none');
+    $('#settingsLabel').textContent = mode === 'server' ? 'AI 연결됨' : mode === 'public' ? 'AI 연결됨 · 무료' : 'AI 연결 안 됨';
   }
   function renderSettingsMode() {
     const b = state.backend;
     let msg;
     if (b.available && b.configured) msg = '서버를 통해 AI가 자동으로 연결돼 있어요 (모델: ' + b.model + '). 따로 설정할 것은 없어요.';
+    else if (chatMode() === 'public') msg = '서버 없이 무료 공개 AI(Pollinations)에 바로 연결해요. 키가 필요 없는 대신 응답에 10초 안팎이 걸리고, 약 15초에 한 번까지 검색할 수 있어요. 검색 문장은 Pollinations로 보내지고, 연결이 안 되면 데모 해석으로 대신해요.';
     else if (b.available) msg = 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자가 서버 .env 에 키를 넣어야 해요. 그동안은 데모 모드로 동작해요.';
     else msg = 'AI 서버에 연결하지 못했어요. 서버가 켜져 있으면 자동으로 다시 연결돼요. 그동안은 데모 모드로 동작해요.';
     $('#settingsMode').textContent = msg;
@@ -1728,7 +1745,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (seq !== addSeq) return;
       // Behance는 서버가 정보를 읽지 못해도 공식 임베드로 담을 수 있다. 제목은 주소에서 만든다
       const be = /behance\.net\/gallery\/(\d{1,12})(?:\/([^/?#\s]+))?/i.exec(url);
-      if (be && !e.offline) {
+      if (be) {   // 서버가 없어도(GitHub Pages) Behance는 공식 미리보기로 담을 수 있다
         let slug = '';
         try { slug = decodeURIComponent(be[2] || '').replace(/[-_]+/g, ' ').trim(); } catch (_) { slug = ''; }
         const draft = cleanUserRef({ url: 'https://www.behance.net/gallery/' + be[1] + (be[2] ? '/' + be[2] : ''), title: slug || 'Behance 작업', platform: 'Behance', category: '브랜딩' });

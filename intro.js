@@ -10,10 +10,10 @@
   if (!root.classList.contains('is-intro') || !box || !box.animate) { root.classList.remove('is-intro'); if (box) box.remove(); return; }
   try { sessionStorage.setItem('zip.intro', '1'); } catch (e) { /* 저장이 막혀 있으면 매번 보인다 */ }
 
+  // 이 스크립트는 화면 맨 위(로고 인트로 바로 뒤)에서 먼저 실행된다. 레퍼런스 데이터(수백 KB)를 받는 동안에도 인트로가 바로 시작되게.
   const logo = box.querySelector('.reveal__logo');
   const chars = Array.prototype.slice.call(box.querySelectorAll('.reveal__char'));
   const sub = box.querySelector('.reveal__sub');
-  const target = document.getElementById('logo');
   const OUT = 'cubic-bezier(.2,.7,.2,1)';      // 디자인 시스템의 --ease (나타날 때)
   const MOVE = 'cubic-bezier(.65,0,.25,1)';    // 자리를 옮길 때
   const anims = [];
@@ -21,6 +21,15 @@
   let done = false;
   const play = (el, frames, opt) => { const a = el.animate(frames, Object.assign({ fill: 'both' }, opt)); anims.push(a); return a; };
 
+  const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+  // 서체(Pretendard)가 도착한 뒤 시작한다. 도중에 서체가 바뀌면 글자가 흔들리므로 (최대 0.8초만 기다림)
+  const fontsReady = Promise.race([document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(), wait(800)]);
+  // 화면(카드 목록)이 다 그려진 뒤에 내용이 올라오게 한다
+  const pageReady = new Promise(r => { if (document.readyState !== 'loading') r(); else document.addEventListener('DOMContentLoaded', r, { once: true }); });
+
+  fontsReady.then(start);
+  function start() {
+  if (done) return;
   // 1) 영문 로고가 올라온다
   chars.forEach((c, i) => play(c, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], { duration: 560, delay: 120 + i * 60, easing: OUT }));
   // 한글 '집'만의 강조: 영문과 같은 크기·굵기·색으로 올라와 머문 뒤, 상단 로고의 크기(0.6배)·굵기·옅은 색으로 줄어든다.
@@ -36,9 +45,10 @@
     { opacity: 1, transform: 'translateY(0)', fontSize: '0.6em', fontWeight: 600, color: muted }
   ], { duration: SUB_FOR, delay: SUB_AT });
 
-  // 2) 로고는 상단 바로, 내용은 아래에서 위로
-  timers.push(setTimeout(function () {
+  // 2) 로고는 상단 바로, 내용은 아래에서 위로 (강조가 끝나고, 화면도 준비된 뒤)
+  Promise.all([wait(SUB_AT + SUB_FOR + 60), pageReady]).then(function () {
     if (done) return;
+    const target = document.getElementById('logo');
     const a = logo.getBoundingClientRect();
     const b = target.getBoundingClientRect();
     const s = b.width / a.width;
@@ -49,7 +59,8 @@
     // 로고가 대부분 올라간 뒤에 내용이 올라오게 해서 둘이 겹쳐 보이지 않게 한다
     rise.forEach((el, i) => play(el, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 820, delay: 320 + i * 60, easing: OUT }));
     timers.push(setTimeout(finish, 320 + rise.length * 60 + 820));
-  }, SUB_AT + SUB_FOR + 60));
+  });
+  }
 
   function finish() {
     if (done) return;
@@ -62,5 +73,5 @@
   }
   box.addEventListener('click', finish);
   document.addEventListener('keydown', finish);
-  timers.push(setTimeout(finish, 4000));   // 무슨 일이 있어도 4초 안에는 끝낸다
+  timers.push(setTimeout(finish, 7000));   // 데이터가 아주 늦게 와도 7초 안에는 끝낸다
 })();
