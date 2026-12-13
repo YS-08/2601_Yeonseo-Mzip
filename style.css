@@ -99,6 +99,7 @@ img { display: block; max-width: 100%; }
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100svh - var(--topbar-h)); margin: 0 -32px; padding: 48px 32px 96px; overflow: hidden; }
 body[data-view="saved"] .hero { display: none; }
 .hero__center { position: relative; z-index: 1; width: min(760px, 100%); text-align: center; }
+.hero__center, .hero__words { will-change: transform, opacity; }
 .hero__title { margin: 0 0 32px; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.3; font-weight: 700; letter-spacing: -0.035em; }
 .search--hero { width: 100%; max-width: none; height: 64px; padding: 6px 6px 6px 20px; gap: 8px; border-radius: 12px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .search--hero:hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
@@ -106,11 +107,11 @@ body[data-view="saved"] .hero { display: none; }
 .search--hero .search__icon { width: 22px; height: 22px; }
 .search--hero input { height: 52px; font-size: 17px; }
 .search--hero .btn { height: 52px; padding: 0 24px; border-radius: 8px; font-size: 16px; }
-.hero__hint { margin: 16px 0 0; color: var(--color-text-muted); font-size: 13px; }
 /* 예시 검색어: 배경처럼 옅게. 가운데(제목·검색)는 비워 두고 둘레에 놓는다. 위치는 app.js 가 정한다 */
 .hero__words { position: absolute; inset: 0; }
-.hero__word { position: absolute; left: var(--x); top: var(--y); font-size: var(--fs); padding: 4px 6px; border: 0; background: none; color: #B8B8B8; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; transform: translate(-50%, -50%); transition: color .15s; }
-.hero__word:hover, .hero__word:focus-visible { color: var(--color-text); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.hero__word { position: absolute; left: var(--x); top: var(--y); font-size: var(--fs); padding: 6px 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: #B8B8B8; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; transform: translate(-50%, -50%); transition: background-color .25s var(--ease), color .25s var(--ease); }
+/* 마우스를 올리면 그 검색어만의 옅은 파스텔 면이 깔린다 (글자는 같은 색 계열의 진한 톤). 첫 화면 배경 검색어에만 쓰는 예외 색 */
+.hero__word:hover, .hero__word:focus-visible { background: var(--tint); color: var(--tint-ink); outline: none; }
 @media (max-width: 1279px) { .hero__word--wide { display: none; } }
 @media (max-width: 720px) { .hero__word { left: var(--mx); top: var(--my); font-size: 14px; } }
 .hero__more { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
@@ -294,7 +295,9 @@ body[data-view="saved"] .addref { display: flex; }
 
 /* ---------- 내 파일집 독 (끌어서 저장) ---------- */
 /* 화면 위에 떠 있는 유일한 요소라 얇은 그림자 하나로 바닥과 분리한다 */
-.dock { position: fixed; right: 24px; bottom: 24px; z-index: 15; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-text); box-shadow: 0 0 0 1px var(--color-line), 0 4px 16px rgba(17, 17, 17, .08); font-size: 14px; font-weight: 600; transition: transform .2s var(--ease), background .15s; }
+.dock { position: fixed; right: 24px; bottom: 24px; z-index: 15; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-text); box-shadow: 0 0 0 1px var(--color-line), 0 4px 16px rgba(17, 17, 17, .08); font-size: 14px; font-weight: 600; transition: transform .2s var(--ease), background .15s, opacity .25s; }
+/* 첫 화면에서는 숨기고, 레퍼런스로 내려가면(상단 검색과 함께) 나타난다 */
+body:not(.is-docked) .dock { opacity: 0; visibility: hidden; transform: translateY(12px); pointer-events: none; transition: transform .25s var(--ease), opacity .25s, visibility 0s .25s; }
 .dock:hover { box-shadow: 0 0 0 1px var(--color-line-strong), 0 4px 16px rgba(17, 17, 17, .1); }
 .dock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .dock #dockCount { display: inline-block; min-width: 20px; margin-left: 2px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-on-ink); font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -392,7 +395,6 @@ body.is-dragging .dock small { display: inline; }
   .search--hero { height: 56px; padding: 4px 4px 4px 14px; }
   .search--hero input { height: 48px; font-size: 16px; }
   .search--hero .btn { height: 48px; padding: 0 16px; font-size: 15px; }
-  .hero__hint { font-size: 12px; }
   .toolbar { padding: 12px 0; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }

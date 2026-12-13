@@ -917,9 +917,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     ['대담한 그래픽의 음악 페스티벌', 72, 84, 16, 'wide'],
     ['손글씨 레터링 로고', 90, 90, 15, 'wide']
   ];
+  // 마우스를 올렸을 때 깔리는 옅은 파스텔 면과 글자 색 (검색어마다 돌아가며)
+  const HERO_TINTS = [['#FFE6D9', '#9A4A24'], ['#DDF3E6', '#2F6B4A'], ['#E9E3FB', '#5B479A'], ['#FFF3C9', '#7A5A00'],
+    ['#DDEFFC', '#2A5E86'], ['#FCE3EE', '#93365E'], ['#E7F0DC', '#4A6131'], ['#F2E6F8', '#74418A']];
   function renderExamples() {
-    $('#suggest').innerHTML = HERO_WORDS.map(w =>
+    $('#suggest').innerHTML = HERO_WORDS.map((w, i) =>
       '<button type="button" class="hero__word' + (w[4] === 'wide' ? ' hero__word--wide' : '') + '" data-suggest="' + esc(w[0]) + '" style="--x:' + w[1] + '%;--y:' + w[2] + '%;--fs:' + w[3] + 'px' +
+      ';--tint:' + HERO_TINTS[i % HERO_TINTS.length][0] + ';--tint-ink:' + HERO_TINTS[i % HERO_TINTS.length][1] +
       (w[5] != null ? ';--mx:' + w[5] + '%;--my:' + w[6] + '%' : '') + '">' + esc(w[0]) + '</button>').join('');
   }
   /* 상단 검색 고정: 가운데 검색이 상단 바 뒤로 지나가면 상단 바에 검색을 보인다. 내 파일집·상세에서는 늘 보인다 */
@@ -942,9 +946,67 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   // 검색 입력은 가운데·상단 두 곳이라 내용을 맞춰 둔다
   function setSearchText(v) { $('#searchInput').value = v; $('#heroInput').value = v; }
   // 검색을 시작하면 결과(AI 해석·분류·레퍼런스)가 보이는 곳으로 부드럽게 내려간다
-  function showResults() {
+  /* ---------- 부드러운 이동 (첫 화면 ↔ 레퍼런스) ----------
+   *  브라우저 기본 스크롤 대신 가속·감속 곡선으로 직접 움직인다. 첫 화면에서 아래로 굴리면 레퍼런스 시작점까지 한 번에 미끄러지고,
+   *  레퍼런스 맨 위에서 위로 굴리면 첫 화면으로 돌아간다. 움직이는 동안 첫 화면의 문장·검색·배경 검색어는 깊이를 달리해 위로 빠지며 옅어진다.
+   *  움직임 줄이기 설정이면 바로 이동한다. 터치 화면은 손가락 스크롤 그대로 둔다(첫 화면 효과는 같이 적용). */
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let glide = null;
+  function browseTop() {
     const a = $('#browse');
-    if (a && state.view === 'explore' && !state.openId) a.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (!a) return 0;
+    const offset = parseInt(getComputedStyle(a).scrollMarginTop, 10) || 0;
+    return Math.max(0, Math.round(a.getBoundingClientRect().top + window.scrollY - offset));
+  }
+  function glideTo(y, ms) {
+    if (glide) cancelAnimationFrame(glide.raf);
+    const from = window.scrollY, dist = y - from;
+    if (reduceMotion() || Math.abs(dist) < 2) { window.scrollTo(0, y); glide = null; return; }
+    const dur = ms || Math.min(1100, 650 + Math.abs(dist) * 0.35);
+    const t0 = performance.now();
+    glide = { raf: 0, until: t0 + dur };
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, from + dist * easeInOut(t));
+      if (t < 1 && glide) glide.raf = requestAnimationFrame(step);
+      else { glide = null; lastGlideEnd = performance.now(); }
+    };
+    glide.raf = requestAnimationFrame(step);
+  }
+  let lastGlideEnd = 0;
+  function showResults() {
+    if (state.view === 'explore' && !state.openId) glideTo(browseTop());
+  }
+  function watchGlide() {
+    const canGlide = () => state.view === 'explore' && !state.openId && !document.documentElement.classList.contains('is-intro') &&
+      $('#settings').hidden && $('#addDialog').hidden && $('#viewer').hidden;
+    window.addEventListener('wheel', e => {
+      if (!canGlide() || e.ctrlKey) return;
+      const now = performance.now();
+      if (glide || now - lastGlideEnd < 450) { if (window.scrollY < browseTop() + 4) e.preventDefault(); return; }   // 움직이는 중·직후의 관성 스크롤은 흘려보낸다
+      const top = browseTop(), y = window.scrollY;
+      if (e.deltaY > 4 && y < top - 4) { e.preventDefault(); glideTo(top); }
+      else if (e.deltaY < -4 && y > 4 && y <= top + 4) { e.preventDefault(); glideTo(0); }
+    }, { passive: false });
+    document.addEventListener('keydown', e => {
+      if (!canGlide() || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target && e.target.tagName) || '')) return;
+      const top = browseTop(), y = window.scrollY;
+      if (/^(ArrowDown|PageDown| )$/.test(e.key) && y < top - 4) { e.preventDefault(); glideTo(top); }
+      else if (/^(ArrowUp|PageUp)$/.test(e.key) && y > 4 && y <= top + 4) { e.preventDefault(); glideTo(0); }
+    });
+    // 첫 화면의 깊이감: 내려갈수록 배경 검색어는 빠르게, 문장·검색은 천천히 위로 빠지며 옅어진다 (transform·opacity만)
+    const center = document.querySelector('.hero__center'), words = $('#suggest'), hero = $('#hero');
+    let ticking = false;
+    const paint = () => {
+      ticking = false;
+      const h = hero.offsetHeight || 1, p = Math.max(0, Math.min(1, window.scrollY / h));
+      center.style.transform = p ? 'translateY(' + (-p * 90).toFixed(1) + 'px)' : '';
+      center.style.opacity = p ? Math.max(0, 1 - p * 1.4).toFixed(3) : '';
+      words.style.transform = p ? 'translateY(' + (-p * 200).toFixed(1) + 'px)' : '';
+      words.style.opacity = p ? Math.max(0, 1 - p * 1.2).toFixed(3) : '';
+    };
+    window.addEventListener('scroll', () => { if (!ticking && !reduceMotion()) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
   }
   function renderCounts() {
     $('#savedCount').textContent = state.saved.length;
@@ -1715,10 +1777,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
     $('#logo').addEventListener('click', e => {
       e.preventDefault();
+      const fromGrid = state.view === 'explore' && !state.openId;
       goGrid();
       if (state.view !== 'explore') setView('explore');
-      window.scrollTo({ top: 0 });
+      if (fromGrid) glideTo(0); else window.scrollTo({ top: 0 });
     });
+    document.querySelector('.hero__more').addEventListener('click', e => { e.preventDefault(); glideTo(browseTop()); });
     document.querySelector('.tabs').addEventListener('click', e => {
       const t = e.target.closest('.tab');
       if (!t) return;
@@ -1848,6 +1912,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   renderGrid();
   route();
   watchHero();
+  watchGlide();
   updateDock();
   detectBackend();
 })();
