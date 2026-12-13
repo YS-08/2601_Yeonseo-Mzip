@@ -631,9 +631,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* AI 연결 방식
    *  server : ZIP 서버(node server.js)에 AI 키가 있으면 서버가 대신 부른다.
    *  public : 서버가 없거나(GitHub Pages 등) 키가 없으면, 키 없이 쓸 수 있는 무료 공개 AI(Pollinations)를 브라우저가 직접 부른다.
-   *           한 사람당 약 15초에 한 번까지라, 그보다 빨리 검색하면 잠시 기다렸다가 보낸다. 실패하면 데모 해석으로 대신한다.
+   *           같은 인터넷 주소에서 45초에 한 번까지라, 그보다 빨리 검색하면 남은 시간을 보여 주며 기다렸다가 보낸다.
+   *           한도에 걸렸다는 답(402·429, 'Retry after N s')이 오면 그 시간만큼 기다려 한 번 더 보낸다. 그래도 안 되면 데모 해석으로 대신한다.
    *  none   : 공개 AI를 끈 경우(window.ZIP_PUBLIC_AI = false) */
-  const PUBLIC_AI = window.ZIP_PUBLIC_AI === false ? null : { url: 'https://text.pollinations.ai/openai', model: 'openai', name: 'Pollinations 무료 AI', gap: 15000 };
+  const PUBLIC_AI = window.ZIP_PUBLIC_AI === false ? null : { url: 'https://text.pollinations.ai/openai', model: 'openai', name: 'Pollinations 무료 AI', gap: 45000 };   // 무료 한도: 같은 인터넷 주소에서 45초에 한 번
   let publicLast = 0;
   const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : PUBLIC_AI ? 'public' : 'none');
   const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : state.backend.model || 'server');
@@ -645,7 +646,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (err && (err.status === 401 || err.status === 403)) return '서버의 AI 인증 설정에 문제가 있어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 404) return 'AI 서버 주소 또는 모델 설정을 찾을 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
     if (err && err.status === 429 && /credit|quota|billing/i.test(err.message || '')) return 'OpenAI 계정에 남은 크레딧이 없어 AI를 쓸 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
-    if (err && err.status === 429) return (chatMode() === 'public' ? '무료 공개 AI는 잠깐에 한 번만 쓸 수 있어요. 15초쯤 뒤에 다시 검색해 주세요' : 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요') + m + '.';
+    if (err && (err.status === 429 || err.status === 402) && chatMode() === 'public') return '무료 공개 AI는 같은 인터넷에서 45초에 한 번만 쓸 수 있어요. 잠시 뒤에 다시 검색해 주세요' + m + '.';
+    if (err && err.status === 429) return (chatMode() === 'public' ? '무료 공개 AI는 잠깐에 한 번만 쓸 수 있어요. 잠시 뒤에 다시 검색해 주세요' : 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요') + m + '.';
     if (err && /api key not valid|api_key_invalid|invalid api key/i.test(err.message || '')) return '서버의 AI 키가 올바르지 않아요. .env 의 OPENAI_API_KEY 를 확인해 주세요' + m + '.';
     if (err && /model/i.test(err.message || '') && /not found|not supported|is not|invalid/i.test(err.message || '')) return '서버에 설정한 AI 모델 이름을 찾을 수 없어요. .env 의 OPENAI_MODEL 을 확인해 주세요' + m + '.';
     if (err && err.status) return 'AI 서버 오류 ' + err.status + m + '.';
@@ -662,15 +664,22 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   // 서버(/api/chat)를 통해 AI 호출. 키와 모델은 서버가 정한다.
   async function callChat(messages, timeoutMs) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs || AI_CONFIG.timeoutMs);
+    // 무료 AI는 차례를 기다리는 시간(최대 약 1분 50초)을 더해 준다
+    const timer = setTimeout(() => ctrl.abort(), (timeoutMs || AI_CONFIG.timeoutMs) + (chatMode() === 'public' ? 110000 : 0));
     try {
       let res;
       if (chatMode() === 'public') {
-        const wait = publicLast + PUBLIC_AI.gap - Date.now();
-        if (wait > 0) await new Promise(r => setTimeout(r, wait));
-        publicLast = Date.now();
-        res = await fetch(PUBLIC_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+        const send = () => fetch(PUBLIC_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: PUBLIC_AI.model, messages: messages, response_format: { type: 'json_object' }, private: true }) });
+        await waitTurn(publicLast + PUBLIC_AI.gap - Date.now(), ctrl.signal);
+        publicLast = Date.now();
+        res = await send();
+        if (res.status === 402 || res.status === 429) {          // 한도: 알려 준 시간만큼 기다렸다가 한 번 더
+          const t = await res.clone().text().catch(() => '');
+          const m = /retry after (\d+)\s*s/i.exec(t);
+          const sec = m ? Number(m[1]) : 0;
+          if (sec > 0 && sec <= 60) { await waitTurn(sec * 1000 + 500, ctrl.signal); publicLast = Date.now(); res = await send(); }
+        }
       } else {
         res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
       }
@@ -680,6 +689,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (!text) { const e = new Error('empty-content'); e.empty = true; throw e; }
       return text;
     } finally { clearTimeout(timer); }
+  }
+
+  // 무료 AI 차례를 기다리는 동안 남은 시간을 보여 준다
+  async function waitTurn(ms, signal) {
+    if (!(ms > 0)) return;
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (signal && signal.aborted) return;
+      const el = document.querySelector('.ai-box__loading');
+      if (el) el.firstChild.nodeValue = '무료 AI는 45초에 한 번 쓸 수 있어요 · ' + Math.ceil((end - Date.now()) / 1000) + '초 뒤에 해석을 시작해요';
+      await new Promise(r => setTimeout(r, Math.min(1000, end - Date.now())));
+    }
+    const el = document.querySelector('.ai-box__loading');
+    if (el) el.firstChild.nodeValue = 'AI가 검색어를 해석하고 레퍼런스를 고르는 중이에요';
   }
 
   async function searchWithAI(q) {
@@ -897,7 +920,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const b = state.backend;
     let msg;
     if (b.available && b.configured) msg = '서버를 통해 AI가 자동으로 연결돼 있어요 (모델: ' + b.model + '). 따로 설정할 것은 없어요.';
-    else if (chatMode() === 'public') msg = '서버 없이 무료 공개 AI(Pollinations)에 바로 연결해요. 키가 필요 없는 대신 응답에 10초 안팎이 걸리고, 약 15초에 한 번까지 검색할 수 있어요. 검색 문장은 Pollinations로 보내지고, 연결이 안 되면 데모 해석으로 대신해요.';
+    else if (chatMode() === 'public') msg = '서버 없이 무료 공개 AI(Pollinations)에 바로 연결해요. 키가 필요 없는 대신 응답에 10초 안팎이 걸리고, 같은 인터넷에서 45초에 한 번까지 검색할 수 있어요(더 빨리 검색하면 남은 시간을 보여 주고 기다렸다가 보내요). 검색 문장은 Pollinations로 보내지고, 연결이 안 되면 데모 해석으로 대신해요.';
     else if (b.available) msg = 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자가 서버 .env 에 키를 넣어야 해요. 그동안은 데모 모드로 동작해요.';
     else msg = 'AI 서버에 연결하지 못했어요. 서버가 켜져 있으면 자동으로 다시 연결돼요. 그동안은 데모 모드로 동작해요.';
     $('#settingsMode').textContent = msg;
