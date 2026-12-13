@@ -613,10 +613,13 @@ body[data-view="saved"] .card:hover .card__save, body[data-view="saved"] .card:f
 .avatar { position: relative; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .avatar--lg { width: 44px; height: 44px; font-size: 18px; }
-.panel--account { width: min(480px, 100%); }
-.account__info { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--radius); background: var(--color-surface); list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
-.account__info li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
-.account__info strong { color: var(--color-text); font-weight: 600; }
+.panel--account { width: min(420px, 100%); }
+/* 빠른 로그인 버튼: 대화상자 폭을 꽉 채우는 큰 버튼 하나. 회색 면 + ink 글자 */
+.sso { display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; margin: 8px 0 0; border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); font-size: 16px; font-weight: 600; transition: background .15s; }
+.sso:hover { background: var(--color-surface-strong); }
+.sso:disabled { opacity: .6; cursor: default; }
+#accountOut .panel__status { margin: 12px 0 0; }
+.account__note { margin: 16px 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.55; }
 .account__who { display: flex; align-items: center; gap: 12px; margin: 0 40px 16px 0; }
 .account__who div { min-width: 0; display: flex; flex-direction: column; }
 .account__who strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -630,7 +633,6 @@ body[data-view="saved"] .card:hover .card__save, body[data-view="saved"] .card:f
 @media (max-width: 720px) {
   .account-btn { height: 36px; padding: 0 8px; }
   .account-btn.is-in { width: 36px; }
-  .account__info li { grid-template-columns: 1fr; gap: 0; }
   .projects__sync { margin-top: -4px; }
 }
 
