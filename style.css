@@ -418,11 +418,17 @@ body.is-dragging .dock small { display: inline; }
  * 1) 흰 화면 가운데 작은 로고가 글자마다 아래에서 올라온다  2) 로고가 상단 바의 제자리로 올라가 작아지고, 화면 내용이 아래에서 올라온다.
  * 같은 탭에서는 한 번만. 로고 크기·비율은 상단 로고(20px · 12px)와 같은 비율이라 그대로 겹쳐진다. */
 .reveal { display: none; }
-html.is-intro .reveal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: var(--color-bg); cursor: default; }
+.reveal__bg { position: absolute; inset: 0; background: var(--color-bg); }
+html.is-intro .reveal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; cursor: default; }
+/* 움직임은 모두 transform·opacity만 쓴다 (데이터를 읽느라 화면이 바쁠 때도 끊기지 않게) */
+.reveal__shift { position: relative; will-change: transform; }
 .reveal__logo { display: inline-flex; align-items: baseline; gap: 0.25em; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: var(--color-text); transform-origin: 0 0; will-change: transform; }
 .reveal__word { display: inline-flex; overflow: hidden; padding-bottom: 0.04em; }
-.reveal__char { display: inline-block; transform: translateY(110%); }
-.reveal__sub { font-size: 0.6em; font-weight: 600; letter-spacing: 0; color: var(--color-text-muted); opacity: 0; }
+.reveal__char { display: inline-block; transform: translateY(110%); will-change: transform; }
+/* '집': 작은 글자(상단 로고와 같은 0.6배·600·muted)가 자리를 잡고, 강조용 큰 글자(영문과 같은 크기·800·ink)가 그 위에 겹쳐 있다가 작아지며 사라진다 */
+.reveal__sub { position: relative; display: inline-block; font-size: 0.6em; letter-spacing: 0; }
+.reveal__sub-s { display: inline-block; font-weight: 600; color: var(--color-text-muted); opacity: 0; }
+.reveal__sub-b { position: absolute; left: 0; bottom: 0; font-size: 1.6667em; font-weight: 800; line-height: 1.2; color: var(--color-text); opacity: 0; transform-origin: 0 100%; will-change: transform, opacity; white-space: nowrap; }
 html.is-intro .topbar__inner > *, html.is-intro #main, html.is-intro .footer, html.is-intro .dock { opacity: 0; }
 html.is-intro body { overflow: hidden; }
 @media (max-width: 720px) { .reveal__logo { font-size: 36px; } }
