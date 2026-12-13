@@ -7,7 +7,7 @@
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./style.css?v=20261214r">
+  <link rel="stylesheet" href="./style.css?v=20261214t">
   <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
   <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
@@ -16,7 +16,7 @@
     <div class="reveal__bg"></div>
     <div class="reveal__shift"><div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">M</span><span class="reveal__char">-</span><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub"><span class="reveal__sub-s">모두의 집</span><span class="reveal__sub-b">모두의 집</span></span></div></div>
   </div>
-  <script src="./intro.js?v=20261214r"></script>
+  <script src="./intro.js?v=20261214t"></script>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="M-ZIP 모두의 집, 첫 화면으로">M-ZIP<span>모두의 집</span></a>
@@ -26,9 +26,8 @@
       </nav>
       <!-- 상단 검색: 첫 화면(가운데 검색)이 위로 지나가면 이 자리에 나타나 고정된다 -->
       <form class="search search--top" id="searchForm" role="search">
-        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="searchInput" type="search" placeholder="어떤 스타일의 레퍼런스를 찾고 있나요?" aria-label="레퍼런스 검색 문장" autocomplete="off">
-        <button class="btn btn--ai btn--sm" type="submit">AI 검색</button>
+        <button class="search__go" type="submit" aria-label="AI 검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       </form>
       <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog">
         <span class="dot" aria-hidden="true"></span><span class="settings-btn__label" id="settingsLabel">AI 연결 확인 중</span>
@@ -47,9 +46,8 @@
       <div class="hero__center">
         <h1 class="hero__title" id="heroTitle">문장으로 검색하면,<br>AI가 의도를 읽고 레퍼런스를 골라줘요</h1>
         <form class="search search--hero" id="heroForm" role="search">
-          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <input id="heroInput" type="search" placeholder="어떤 스타일의 레퍼런스를 찾고 있나요?" aria-label="레퍼런스 검색 문장" autocomplete="off">
-          <button class="btn btn--ai" type="submit">AI 검색</button>
+          <button class="search__go" type="submit" aria-label="AI 검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
         </form>
       </div>
       <a class="hero__more" href="#browse">레퍼런스 둘러보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
@@ -186,8 +184,8 @@
       <button class="panel__close" type="button" data-close-settings aria-label="닫기">×</button>
       <h2 id="settingsTitle">AI 연결 상태</h2>
       <p class="panel__mode" id="settingsMode"></p>
-      <p class="panel__warn">AI는 서비스 서버가 대신 호출해요. API 키는 서버(.env)에만 있고, 사용자가 입력하거나 이 브라우저에 저장되지 않아요.</p>
       <p class="panel__status" id="settingsStatus" role="status" aria-live="polite"></p>
+      <p class="panel__contact"><span class="sentence">AI 검색이 잘 되지 않으면 알려 주세요.</span><a href="mailto:d2519@e-mirim.hs.kr?subject=M-ZIP%20%EB%AC%B8%EC%9D%98">d2519@e-mirim.hs.kr</a></p>
       <div class="panel__actions">
         <button class="btn btn--ghost btn--sm" type="button" id="apiTest">연결 다시 확인</button>
         <button class="btn btn--sm" type="button" data-close-settings>닫기</button>
@@ -287,11 +285,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./refs-data.js?v=20261214r"></script>
+  <script src="./refs-data.js?v=20261214t"></script>
   <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
   <script src="./api/refs.js"></script>
-  <script src="./app.js?v=20261214r"></script>
+  <script src="./app.js?v=20261214t"></script>
   <!-- 계정(Google 로그인 · 내 파일집 동기화). 불러오지 못해도 앱은 그대로 동작한다 -->
-  <script type="module" src="./auth.js?v=20261214r"></script>
+  <script type="module" src="./auth.js?v=20261214t"></script>
 </body>
 </html>

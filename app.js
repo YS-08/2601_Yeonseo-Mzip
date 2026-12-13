@@ -1032,17 +1032,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   async function testConnection() {
     await detectBackend();
     if (chatMode() === 'none') {
-      return { ok: false, msg: state.backend.available
-        ? 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자에게 알려 주세요.'
-        : 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.' };
+      return { ok: false, msg: '지금은 AI에 연결할 수 없어요. 잠시 뒤 다시 확인해 주세요.' };
     }
     const started = Date.now();
     try {
       const text = await callChat([{ role: 'user', content: '다음 JSON 객체만 출력해: {"ok": true}' }], 45000);
       const j = parseJson(text);
       if (!j || j.ok !== true) throw new SyntaxError('unexpected');
-      return { ok: true, msg: '연결 성공 · ' + modelInUse() + ' · ' + ((Date.now() - started) / 1000).toFixed(1) + '초' };
-    } catch (err) { return { ok: false, msg: describeError(err) }; }
+      return { ok: true, msg: '잘 연결돼 있어요 · 응답 ' + ((Date.now() - started) / 1000).toFixed(1) + '초' };
+    } catch (err) { return { ok: false, msg: '지금은 AI에 연결할 수 없어요. 잠시 뒤 다시 확인해 주세요.' }; }
   }
 
   function normalizeAi(parsed, q, mode, note) {
@@ -1347,16 +1345,17 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function renderAiStatus() {
     const mode = chatMode();
     $('#settingsBtn').classList.toggle('is-on', mode !== 'none');
-    $('#settingsLabel').textContent = mode === 'server' ? 'AI 연결됨' : mode === 'public' ? 'AI 연결됨 · 무료' : 'AI 연결 안 됨';
+    $('#settingsLabel').textContent = mode === 'server' ? 'AI 연결됨' : mode === 'public' ? 'AI 연결됨' : 'AI 연결 안 됨';
   }
   function renderSettingsMode() {
     const b = state.backend;
+    // 사용자에게 보이는 안내: 지금 상태와, 검색 문장이 어디로 가는지만 짧게
+    const line = t => '<span class="sentence">' + t + '</span>';
     let msg;
-    if (b.available && b.configured) msg = '서버를 통해 AI가 자동으로 연결돼 있어요 (모델: ' + b.model + '). 따로 설정할 것은 없어요.';
-    else if (chatMode() === 'public') msg = '서버 없이 무료 공개 AI(Pollinations)에 바로 연결해요. 키가 필요 없는 대신 응답에 10초 안팎이 걸리고, 같은 인터넷에서 45초에 한 번까지 검색할 수 있어요(더 빨리 검색하면 남은 시간을 보여 주고 기다렸다가 보내요). 검색 문장은 Pollinations로 보내지고, 연결이 안 되면 데모 해석으로 대신해요.';
-    else if (b.available) msg = 'AI 서버는 켜져 있지만 서버에 AI 키가 설정되지 않았어요. 서비스 관리자가 서버 .env 에 키를 넣어야 해요. 그동안은 데모 모드로 동작해요.';
-    else msg = 'AI 서버에 연결하지 못했어요. 서버가 켜져 있으면 자동으로 다시 연결돼요. 그동안은 데모 모드로 동작해요.';
-    $('#settingsMode').textContent = msg;
+    if (b.available && b.configured) msg = line('AI 검색을 쓸 수 있어요.');
+    else if (chatMode() === 'public') msg = line('AI 검색을 쓸 수 있어요.') + line('검색한 문장은 해석을 위해 <span class="nw">외부 AI(Pollinations)로</span> 보내져요.');
+    else msg = line('지금은 AI에 연결되지 않아요.') + line('그동안은 검색어와 가까운 레퍼런스를 기본 방식으로 골라 보여 드려요.');
+    $('#settingsMode').innerHTML = msg;
   }
   function setSettingsStatus(msg, kind) {
     const el = $('#settingsStatus');
