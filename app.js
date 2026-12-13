@@ -720,10 +720,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function hideLoading() {
     clearTimeout(loadingTimer);
-    $('#loading').hidden = true;
+    const el = $('#loading');
+    el.hidden = true;
+    el.classList.remove('is-done');
+  }
+  /* 결과가 왔을 때: 화면이 떠 있었다면 파일집 앞판을 닫고 걷어 낸다(약 0.7초). 뒤에서는 이미 결과가 그려져 있다 */
+  function closeLoading() {
+    clearTimeout(loadingTimer);
+    const el = $('#loading');
+    if (el.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { hideLoading(); return; }
+    el.classList.add('is-done');
+    loadingTimer = setTimeout(hideLoading, 700);
   }
   function skipLoading() {
-    if ($('#loading').hidden) return false;
+    if ($('#loading').hidden || $('#loading').classList.contains('is-done')) return false;
     userSkipped = true;
     if (chatCtrl) chatCtrl.abort();
     hideLoading();
@@ -1066,14 +1076,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       return;
     }
     const r = state.aiResult;
-    /* 해석 결과는 위계대로 한 줄에 하나씩: 분야(진한 면) > 무드(선 알약) > 키워드(#글자) > Behance 링크(구분선 아래, 작게).
-     * 앞 줄에 나온 말은 뒤 줄에서 빼서 같은 말이 겹쳐 보이지 않게 한다 */
+    /* 해석 결과는 위계대로 한 줄에 하나씩: 분야(진한 면) > 키워드(#글자) > Behance 링크(구분선 아래, 작게).
+     * 무드는 사진·무드 탭에서 쓰므로 여기서는 보여 주지 않는다. 앞 줄에 나온 말은 뒤 줄에서 빼서 겹치지 않게 한다 */
     const seen = new Set();
     const fresh = list => (list || []).filter(x => { const k = String(x).replace(/\s+/g, '').toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
-    const cats = fresh(r.categories), moods = fresh(r.tags), keys = fresh(r.keywords);
+    const cats = fresh(r.categories), keys = fresh(r.keywords);
     const row = (label, cls, list, fmt) => list.length ? '<dt>' + label + '</dt><dd class="ai-box__vals ai-box__vals--' + cls + '">' + list.map(fmt).join('') + '</dd>' : '';
     const groups = row('분야', 'cat', cats, x => '<span>' + esc(x) + '</span>') +
-      row('무드', 'mood', moods, x => '<span>' + esc(x) + '</span>') +
       row('키워드', 'key', keys, x => '<span>#' + esc(x) + '</span>');
     box.innerHTML =
       '<p class="ai-box__head">AI 해석</p>' +
@@ -1218,12 +1227,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     showLoading(q);
     const result = await ReferenceProvider.search(q);
     if (seq !== searchSeq) return;
-    hideLoading();
     state.aiLoading = false;
     state.aiResult = result;
     state.reasons = result.reasons;
     if (state.category === PHOTO_CAT) renderMoodChips();
     renderGrid();
+    closeLoading();
     addBehanceResults(result, seq);
   }
   function setCategory(c) { state.category = c; state.mood = ''; renderChips(); renderGrid(); }
