@@ -7,7 +7,7 @@
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./style.css?v=20261214k">
+  <link rel="stylesheet" href="./style.css?v=20261214l">
   <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
   <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
@@ -16,7 +16,7 @@
     <div class="reveal__bg"></div>
     <div class="reveal__shift"><div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">M</span><span class="reveal__char">-</span><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub"><span class="reveal__sub-s">모두의 집</span><span class="reveal__sub-b">모두의 집</span></span></div></div>
   </div>
-  <script src="./intro.js?v=20261214k"></script>
+  <script src="./intro.js?v=20261214l"></script>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="M-ZIP 모두의 집, 첫 화면으로">M-ZIP<span>모두의 집</span></a>
@@ -32,6 +32,10 @@
       </form>
       <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog">
         <span class="dot" aria-hidden="true"></span><span class="settings-btn__label" id="settingsLabel">AI 연결 확인 중</span>
+      </button>
+      <!-- 계정: 로그인 전에는 '로그인', 로그인하면 프로필 사진(또는 이름 첫 글자). 계정 기능을 불러오지 못하면 숨는다 -->
+      <button class="account-btn" id="accountBtn" type="button" aria-haspopup="dialog" hidden>
+        <span class="account-btn__label" id="accountLabel">로그인</span>
       </button>
     </div>
   </header>
@@ -55,6 +59,7 @@
     <!-- 내 파일집: 프로젝트(폴더)마다 레퍼런스를 나눠 담고, 프로젝트를 고르면 방향 메모와 방향 요약이 위에 열린다 -->
     <section class="projects" id="projects" aria-labelledby="projectsTitle">
       <h1 class="projects__title" id="projectsTitle">내 파일집</h1>
+      <p class="projects__sync" id="projectsSync" hidden></p>
       <div class="projects__list" id="projectList" role="group" aria-label="프로젝트"></div>
       <section class="project" id="projectHead" aria-label="프로젝트 정보" hidden>
         <div class="project__top">
@@ -190,6 +195,40 @@
     </section>
   </div>
 
+  <!-- 계정: 로그인 안내(저장하는 정보) · 로그인한 계정과 동기화 상태 · 로그아웃 -->
+  <div class="modal" id="account" hidden>
+    <div class="modal__backdrop" data-close-account></div>
+    <section class="panel panel--account" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <button class="panel__close" type="button" data-close-account aria-label="닫기">×</button>
+      <div id="accountOut">
+        <h2 id="accountTitle">로그인</h2>
+        <p class="panel__mode">Google 계정으로 로그인하면 내 파일집(저장한 레퍼런스·프로젝트·메모)이 계정에 저장돼서, 학교 컴퓨터에서 담은 것을 집이나 휴대폰에서도 이어서 볼 수 있어요. 처음 로그인하면 바로 가입돼요.</p>
+        <ul class="account__info">
+          <li><strong>저장하는 정보</strong> Google 계정의 이름·이메일·프로필 사진, 내 파일집 내용</li>
+          <li><strong>이 기기에 담아 둔 것</strong> 로그인하면 계정으로 함께 옮겨요</li>
+          <li><strong>공용 컴퓨터</strong> 다 쓴 뒤 꼭 로그아웃해 주세요. 로그아웃하면 이 기기의 내 파일집을 비워요</li>
+        </ul>
+        <p class="panel__status" id="accountError" role="alert"></p>
+        <div class="panel__actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-close-account>나중에</button>
+          <button class="btn btn--sm" type="button" id="accountSignIn">Google 계정으로 로그인</button>
+        </div>
+      </div>
+      <div id="accountIn" hidden>
+        <div class="account__who">
+          <span class="avatar avatar--lg" id="accountAvatar" aria-hidden="true"></span>
+          <div><strong id="accountName"></strong><span id="accountEmail"></span></div>
+        </div>
+        <p class="account__sync" id="accountSync" role="status" aria-live="polite"></p>
+        <p class="panel__mode">내 파일집(저장한 레퍼런스·프로젝트·메모)이 이 계정에 저장돼요. 다른 기기에서 같은 계정으로 로그인하면 그대로 이어져요.</p>
+        <div class="panel__actions">
+          <button class="btn btn--ghost btn--sm" type="button" id="accountSignOut">로그아웃</button>
+          <button class="btn btn--sm" type="button" data-close-account>닫기</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <!-- 작업 이미지 크게 보기 -->
   <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="작업 이미지 크게 보기" hidden>
     <div class="viewer__bar">
@@ -248,9 +287,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./refs-data.js?v=20261214k"></script>
+  <script src="./refs-data.js?v=20261214l"></script>
   <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
   <script src="./api/refs.js"></script>
-  <script src="./app.js?v=20261214k"></script>
+  <script src="./app.js?v=20261214l"></script>
+  <!-- 계정(Google 로그인 · 내 파일집 동기화). 불러오지 못해도 앱은 그대로 동작한다 -->
+  <script type="module" src="./auth.js?v=20261214l"></script>
 </body>
 </html>

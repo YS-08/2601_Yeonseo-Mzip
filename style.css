@@ -603,3 +603,33 @@ body[data-view="saved"] .card:hover .card__save, body[data-view="saved"] .card:f
   .sum__groups { grid-template-columns: 44px minmax(0, 1fr); gap: 8px 12px; }
   #dockLabel { max-width: 120px; }
 }
+
+/* ---------- 계정 (Google 로그인 · 내 파일집 동기화) ----------
+ * 상단 바 오른쪽 끝. 로그인 전에는 글자 버튼 '로그인', 로그인하면 28px 원형 프로필(사진이 없으면 이름 첫 글자). */
+.account-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.account-btn:hover { background: var(--color-surface); }
+.account-btn.is-in { width: 40px; padding: 0; }
+.avatar { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--color-ink); color: var(--color-on-ink); font-size: 13px; font-weight: 700; line-height: 1; }
+.avatar { position: relative; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar--lg { width: 44px; height: 44px; font-size: 18px; }
+.panel--account { width: min(480px, 100%); }
+.account__info { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--radius); background: var(--color-surface); list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--color-text-muted); }
+.account__info li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
+.account__info strong { color: var(--color-text); font-weight: 600; }
+.account__who { display: flex; align-items: center; gap: 12px; margin: 0 40px 16px 0; }
+.account__who div { min-width: 0; display: flex; flex-direction: column; }
+.account__who strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account__who span { color: var(--color-text-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account__sync { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
+.account__sync.is-ok { color: var(--color-success); }
+.account__sync.is-error { color: var(--color-error); }
+/* 내 파일집 제목 아래 한 줄: 로그인 전에는 권유, 로그인하면 어느 계정에 저장되는지와 동기화 상태 */
+.projects__sync { margin: -8px 0 16px; color: var(--color-text-muted); font-size: 13px; }
+.projects__sync.is-error { color: var(--color-error); }
+@media (max-width: 720px) {
+  .account-btn { height: 36px; padding: 0 8px; }
+  .account-btn.is-in { width: 36px; }
+  .account__info li { grid-template-columns: 1fr; gap: 0; }
+  .projects__sync { margin-top: -4px; }
+}

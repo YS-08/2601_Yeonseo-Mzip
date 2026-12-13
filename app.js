@@ -541,17 +541,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function loadSaved() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const o = JSON.parse(raw);
-        (o.items || []).forEach(it => {
-          if (!it || typeof it.id !== 'string') return;
-          if (it.photo) { const p = cleanSavedPhoto(it); if (p && !REF_MAP[p.id]) registry[p.id] = p; }
-          else if (it.user) { const u = cleanUserRef(it); if (u) registry[u.id] = u; }
-        });
-        const ids = (Array.isArray(o.ids) ? o.ids : []).filter(byId);
-        loadProjects(o, ids);
-        return ids;
-      }
+      if (raw) return readData(JSON.parse(raw));
       const old = localStorage.getItem(OLD_STORAGE_KEY);
       if (old) { const l = JSON.parse(old); return Array.isArray(l) ? l.filter(byId) : []; }
     } catch (e) { /* 무시 */ }
@@ -571,6 +561,18 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       likes: 0, w: Number(raw.w) || 0, h: Number(raw.h) || 0
     };
   }
+  // 저장 데이터(이 브라우저 또는 계정에서 온 것)를 검증해 상태로 옮긴다. 저장 목록 id들을 돌려준다
+  function readData(o) {
+    o = o && typeof o === 'object' ? o : {};
+    (Array.isArray(o.items) ? o.items : []).forEach(it => {
+      if (!it || typeof it.id !== 'string') return;
+      if (it.photo) { const p = cleanSavedPhoto(it); if (p && !REF_MAP[p.id]) registry[p.id] = p; }
+      else if (it.user) { const u = cleanUserRef(it); if (u) registry[u.id] = u; }
+    });
+    const ids = (Array.isArray(o.ids) ? o.ids : []).filter((id, i, a) => typeof id === 'string' && byId(id) && a.indexOf(id) === i);
+    loadProjects(o, ids);
+    return ids;
+  }
   /* 프로젝트·메모 — 프로젝트에 담긴 레퍼런스는 늘 '모든 저장'에도 있다. 메모는 저장을 취소해도 남겨 두어 다시 담으면 돌아온다 */
   function loadProjects(o, ids) {
     const keep = new Set(ids);
@@ -582,14 +584,227 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (o.notes && typeof o.notes === 'object') Object.keys(o.notes).slice(0, 400).forEach(id => { const t = clip(o.notes[id], 500); if (t && typeof id === 'string' && id.length < 40) state.notes[id] = t; });
     state.active = state.projects.some(x => x.id === o.active) ? o.active : '';
   }
+  function snapshot() {
+    // 링크로 추가한 작업·사진은 목록이 바뀌어도 남도록 정보까지 함께 둔다
+    const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
+      .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
+    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active };
+  }
+  // 저장: 이 브라우저에 쓰고, 로그인했으면 잠시 뒤(1.2초) 계정에도 올린다
   function persist() {
+    persistLocal();
+    if (sync.user && sync.ready) { lsSet(DIRTY_KEY, sync.user.uid); scheduleCloud(); }
+  }
+  function persistLocal() {
     try {
-      // AI 제안은 그림을 다시 그리므로 이미지(data URI)를 빼고, 링크로 추가한 작업·사진은 원본 주소를 그대로 둔다
-      const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
-        .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ids: state.saved, items: items, projects: state.projects, notes: state.notes, active: state.active }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
     } catch (e) { /* 메모리에만 유지 */ }
   }
+  /* ---------- 계정 동기화 (auth.js: Google 로그인 + Firestore) ----------
+   *  - 로그인하지 않으면 지금처럼 이 브라우저에만 저장한다.
+   *  - 처음 로그인할 때 이 기기에 담아 둔 것(손님으로 담은 것)을 계정 것과 합쳐 계정에 올린다.
+   *  - 로그인한 뒤에는 계정이 기준: 페이지를 열 때·다시 볼 때 계정에서 불러오고, 바꾸면 1.2초 뒤 계정에 올린다.
+   *    올리기 전에 끊긴 변경(zip.dirty)이 있으면 다음에 열 때 이 기기 것을 올린다.
+   *  - 로그아웃하면 이 기기의 내 파일집을 비운다(공용 컴퓨터에 남지 않게). 계정에는 그대로 있다. */
+  const OWNER_KEY = 'zip.owner', DIRTY_KEY = 'zip.dirty';
+  const sync = { available: false, user: null, ready: false, timer: 0, status: '', err: '', at: 0, signingIn: false };
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 무시 */ } };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } };
+  function applyData(o) {
+    state.saved = readData(o);
+    refreshAfterData();
+  }
+  function refreshAfterData() {
+    renderCounts(); renderChips(); renderGrid();
+    if (state.openId) { updateFileSaveButton(); renderKeep(); }
+  }
+  function mergeData(remote, local) {
+    const rIds = Array.isArray(remote.ids) ? remote.ids : [], rItems = Array.isArray(remote.items) ? remote.items : [], rProj = Array.isArray(remote.projects) ? remote.projects : [];
+    return {
+      ids: rIds.concat((local.ids || []).filter(id => rIds.indexOf(id) === -1)),
+      items: rItems.concat((local.items || []).filter(it => !rItems.some(x => x && x.id === it.id))),
+      projects: rProj.concat((local.projects || []).filter(p => !rProj.some(x => x && x.id === p.id))),
+      notes: Object.assign({}, local.notes || {}, remote.notes || {}),
+      active: remote.active || local.active || ''
+    };
+  }
+  function scheduleCloud() { clearTimeout(sync.timer); sync.timer = setTimeout(pushCloud, 1200); setSync('saving'); }
+  async function pushCloud() {
+    clearTimeout(sync.timer); sync.timer = 0;
+    const u = sync.user;
+    if (!u || !window.ZIP_AUTH) return;
+    setSync('saving');
+    try {
+      await window.ZIP_AUTH.save(u.uid, JSON.stringify(snapshot()));
+      if (sync.user === u) { lsDel(DIRTY_KEY); setSync('ok'); }
+    } catch (e) { if (sync.user === u) setSync('error', e); }
+  }
+  async function pullCloud(user, first) {
+    setSync('loading');
+    try {
+      const d = await window.ZIP_AUTH.load(user.uid);
+      if (sync.user !== user) return;
+      let remote = null;
+      try { remote = d && typeof d.data === 'string' ? JSON.parse(d.data) : null; } catch (e) { remote = null; }
+      const local = snapshot(), owner = lsGet(OWNER_KEY), dirty = lsGet(DIRTY_KEY) === user.uid;
+      let push = false, moved = 0;
+      if (!owner) {                                   // 손님으로 담은 것 → 계정으로 옮긴다
+        moved = remote ? local.ids.filter(id => (remote.ids || []).indexOf(id) === -1).length : local.ids.length;
+        const extraProj = remote ? local.projects.filter(p => !(remote.projects || []).some(x => x && x.id === p.id)).length : local.projects.length;
+        applyData(remote ? mergeData(remote, local) : local);
+        push = !remote || moved > 0 || extraProj > 0;
+      } else if (owner !== user.uid) {                // 다른 계정이 남긴 것은 버리고 이 계정 것만
+        applyData(remote || {});
+        push = !remote;
+      } else if (dirty || !remote) {                  // 올리지 못한 이 기기의 변경이 있으면 그것을 올린다
+        push = true;
+      } else if (JSON.stringify(remote) !== JSON.stringify(local)) {
+        applyData(remote);
+      }
+      lsSet(OWNER_KEY, user.uid);
+      persistLocal();
+      sync.ready = true;
+      if (push) await pushCloud(); else setSync('ok');
+      if (first && moved) toast('이 기기에 담아 둔 레퍼런스 ' + moved + '개를 계정으로 옮겼어요', 'success');
+    } catch (e) {
+      if (sync.user === user) { sync.ready = true; setSync('error', e); }
+    }
+  }
+  async function onAuth(user) {
+    const prev = sync.user, justSignedIn = sync.signingIn;
+    sync.signingIn = false;
+    sync.user = user;
+    sync.ready = false;
+    renderAccount();
+    if (!user) {
+      clearTimeout(sync.timer);
+      if (prev || lsGet(OWNER_KEY)) {                 // 로그아웃(또는 다른 곳에서 로그아웃됨): 이 기기의 내 파일집을 비운다
+        lsDel(OWNER_KEY); lsDel(DIRTY_KEY);
+        state.projects = []; state.notes = {}; state.active = '';
+        state.saved = [];
+        persistLocal(); refreshAfterData();
+        if (prev) toast('로그아웃했어요 · 이 기기의 내 파일집을 비웠어요');
+      }
+      setSync('');
+      return;
+    }
+    if (justSignedIn) toast((user.name || '계정') + '으로 로그인했어요', 'success');
+    await pullCloud(user, true);
+  }
+  function syncText() {
+    const t = sync.at ? new Date(sync.at).toTimeString().slice(0, 5) : '';
+    switch (sync.status) {
+      case 'loading': return '계정에서 내 파일집을 불러오는 중이에요';
+      case 'saving': return '계정에 저장하는 중이에요';
+      case 'ok': return '계정에 저장됨' + (t ? ' · ' + t : '');
+      case 'error': return sync.err;
+      default: return '';
+    }
+  }
+  function describeSyncError(e) {
+    const c = (e && e.code) || '';
+    if (/permission-denied/.test(c)) return '보안 규칙 때문에 계정에 저장하지 못했어요. Firestore 규칙을 게시했는지 확인해 주세요. 이 기기에는 저장돼 있어요.';
+    if (/unavailable|network/.test(c) || !navigator.onLine) return '인터넷에 연결되지 않아 계정에 저장하지 못했어요. 이 기기에는 저장돼 있고, 다시 연결되면 올려요.';
+    if (/not-found|failed-precondition/.test(c)) return 'Firestore 데이터베이스를 찾지 못했어요. Firebase에서 데이터베이스를 만들었는지 확인해 주세요.';
+    return '계정에 저장하지 못했어요' + (c ? ' (' + c + ')' : '') + '. 이 기기에는 저장돼 있어요.';
+  }
+  function setSync(status, err) {
+    sync.status = status;
+    if (status === 'ok') sync.at = Date.now();
+    sync.err = status === 'error' ? describeSyncError(err) : '';
+    const a = $('#accountSync');
+    a.textContent = syncText();
+    a.className = 'account__sync' + (status === 'ok' ? ' is-ok' : status === 'error' ? ' is-error' : '');
+    renderSyncLine();
+  }
+  function renderSyncLine() {
+    const el = $('#projectsSync');
+    el.hidden = !sync.available;
+    if (!sync.available) return;
+    el.classList.toggle('is-error', sync.status === 'error');
+    if (!sync.user) { el.innerHTML = '로그인하면 내 파일집을 다른 기기에서도 이어서 볼 수 있어요. <button type="button" class="linkbtn" data-open-account>로그인</button>'; return; }
+    el.textContent = (sync.user.email || sync.user.name) + ' 계정 · ' + (syncText() || '계정에 저장돼요');
+  }
+  function avatarHTML(u) {
+    const initial = esc(((u.name || u.email || '?').trim().charAt(0) || '?').toUpperCase());
+    // 이름 첫 글자를 깔고 그 위에 사진을 덮는다 (사진을 못 불러오면 사진만 지운다)
+    return initial + (/^https:\/\//.test(u.photo || '') ? '<img src="' + esc(u.photo) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '');
+  }
+  function renderAccount() {
+    const btn = $('#accountBtn'), u = sync.user;
+    btn.hidden = !sync.available;
+    btn.classList.toggle('is-in', !!u);
+    btn.setAttribute('aria-label', u ? '계정: ' + (u.name || u.email) : 'Google 계정으로 로그인');
+    btn.innerHTML = u ? '<span class="avatar">' + avatarHTML(u) + '</span>' : '<span class="account-btn__label">로그인</span>';
+    $('#accountOut').hidden = !!u;
+    $('#accountIn').hidden = !u;
+    if (u) {
+      $('#accountAvatar').innerHTML = avatarHTML(u);
+      $('#accountName').textContent = u.name || '이름 없음';
+      $('#accountEmail').textContent = u.email || '';
+    }
+    renderSyncLine();
+  }
+  let accountFocus = null;
+  function openAccount() {
+    accountFocus = document.activeElement;
+    $('#accountError').textContent = '';
+    $('#accountError').className = 'panel__status';
+    renderAccount();
+    $('#account').hidden = false;
+    lockScroll();
+    (sync.user ? $('#accountSignOut') : $('#accountSignIn')).focus();
+  }
+  function closeAccount() {
+    if ($('#account').hidden) return false;
+    $('#account').hidden = true;
+    lockScroll();
+    if (accountFocus && accountFocus.focus) accountFocus.focus();
+    return true;
+  }
+  function describeSignInError(e) {
+    const c = (e && e.code) || '';
+    if (/popup-closed-by-user|cancelled-popup-request/.test(c)) return '';
+    if (/popup-blocked/.test(c)) return '브라우저가 로그인 창(팝업)을 막았어요. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.';
+    if (/unauthorized-domain/.test(c)) return '이 주소(' + location.hostname + ')는 아직 로그인이 허용되지 않았어요. Firebase Authentication 설정의 승인된 도메인에 추가해 주세요.';
+    if (/operation-not-allowed/.test(c)) return 'Firebase에서 Google 로그인이 아직 꺼져 있어요. Authentication > 로그인 방법에서 Google을 켜 주세요.';
+    if (/network-request-failed/.test(c)) return '인터넷에 연결되지 않아 로그인하지 못했어요.';
+    return '로그인하지 못했어요' + (c ? ' (' + c + ')' : '') + '.';
+  }
+  async function signIn() {
+    if (!window.ZIP_AUTH) return;
+    const btn = $('#accountSignIn'), err = $('#accountError');
+    err.textContent = ''; err.className = 'panel__status';
+    btn.disabled = true;
+    sync.signingIn = true;
+    try {
+      await window.ZIP_AUTH.signIn();
+      closeAccount();
+    } catch (e) {
+      sync.signingIn = false;
+      const m = describeSignInError(e);
+      err.textContent = m; err.className = 'panel__status' + (m ? ' is-error' : '');
+    } finally { btn.disabled = false; }
+  }
+  async function signOutNow() {
+    if (!window.ZIP_AUTH) return;
+    if (sync.timer) await pushCloud();          // 올리지 못한 변경을 먼저 올린다
+    closeAccount();
+    try { await window.ZIP_AUTH.signOut(); } catch (e) { toast('로그아웃하지 못했어요. 다시 시도해 주세요.', 'error'); }
+  }
+  function watchAuth() {
+    window.addEventListener('zip:auth', e => { sync.available = true; onAuth(e.detail || null); });
+    window.addEventListener('zip:auth-unavailable', () => { sync.available = false; renderAccount(); });
+    // 다른 기기에서 바꾼 것을 다시 볼 때 반영하고, 화면을 떠날 때 올리지 못한 변경을 올린다
+    document.addEventListener('visibilitychange', () => {
+      if (!sync.user || !sync.ready) return;
+      if (document.visibilityState === 'hidden') { if (sync.timer) pushCloud(); }
+      else if (!sync.timer && lsGet(DIRTY_KEY) !== sync.user.uid && sync.status !== 'saving') pullCloud(sync.user, false);
+    });
+    window.addEventListener('online', () => { if (sync.user && lsGet(DIRTY_KEY) === sync.user.uid) pushCloud(); });
+  }
+
   /* ---------- AI 검색 (서버 경유) ---------- */
   // 카탈로그가 커지면 검색어와 가까운 후보만 AI에 보낸다 (요청 크기·비용을 일정하게 유지)
   const PROMPT_CANDIDATES = 80;
@@ -1079,7 +1294,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function watchGlide() {
     const canGlide = () => state.view === 'explore' && !state.openId && !document.documentElement.classList.contains('is-intro') &&
-      $('#settings').hidden && $('#addDialog').hidden && $('#viewer').hidden;
+      $('#settings').hidden && $('#addDialog').hidden && $('#viewer').hidden && $('#account').hidden;
     window.addEventListener('wheel', e => {
       if (!canGlide() || e.ctrlKey) return;
       const now = performance.now();
@@ -1605,7 +1820,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (target && target.focus) target.focus({ preventScroll: true });
     }
   }
-  function lockScroll() { document.body.style.overflow = (!$('#settings').hidden || !$('#viewer').hidden || !$('#addDialog').hidden) ? 'hidden' : ''; }
+  function lockScroll() { document.body.style.overflow = (!$('#settings').hidden || !$('#viewer').hidden || !$('#addDialog').hidden || !$('#account').hidden) ? 'hidden' : ''; }
 
   /* ---------- AI 설정 ---------- */
   let settingsFocus = null;
@@ -2211,6 +2426,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#addDialog').addEventListener('click', e => { if (e.target.closest('[data-close-add]')) closeAdd(); });
     $('#addSave').addEventListener('click', confirmAdd);
 
+    // 계정
+    $('#accountBtn').addEventListener('click', openAccount);
+    $('#account').addEventListener('click', e => { if (e.target.closest('[data-close-account]')) closeAccount(); });
+    $('#accountSignIn').addEventListener('click', signIn);
+    $('#accountSignOut').addEventListener('click', signOutNow);
+    $('#projectsSync').addEventListener('click', e => { if (e.target.closest('[data-open-account]')) openAccount(); });
+
     // AI 설정
     $('#settingsBtn').addEventListener('click', openSettings);
     $('#settings').addEventListener('click', e => { if (e.target.closest('[data-close-settings]')) closeSettings(); });
@@ -2225,7 +2447,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     document.addEventListener('keydown', e => {
       if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (e.key !== 'Escape') return;
-      if (skipLoading() || closeViewer() || closeAdd() || closeSettings()) return;
+      if (skipLoading() || closeViewer() || closeAdd() || closeSettings() || closeAccount()) return;
       if (state.openId && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) closeFile();
     });
   }
@@ -2242,6 +2464,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   route();
   watchHero();
   watchGlide();
+  watchAuth();
   updateDock();
   detectBackend();
 })();
