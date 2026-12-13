@@ -477,7 +477,7 @@ html.is-intro body { overflow: hidden; }
 
 /* ---------- AI 검색 중 화면 ----------
  * 상단 바 아래를 흰 면으로 덮고 가운데에 파일집 하나와 문구 한 줄만 둔다.
- * 검색하는 동안 파일집 앞판이 앞으로 열려 있고, 4:3 레퍼런스 장이 위에서 하나씩 들어간다.
+ * 검색하는 동안 파일집 앞판이 앞으로 열려 있고, 4:3 레퍼런스 장이 옆에서 하나씩 튀어 들어간다. 아래에 진행률.
  * 결과가 오면(.is-done) 앞판이 닫히고 화면이 걷히며 결과가 나타난다. */
 .loading { position: fixed; left: 0; right: 0; top: var(--topbar-h); bottom: 0; z-index: 18; display: grid; place-items: center; padding: 24px; background: var(--color-bg); animation: fade .2s ease both; }
 body.is-docked .loading { top: calc(var(--topbar-h) + var(--dock-h, 0px)); }
@@ -488,24 +488,118 @@ body.is-docked .loading { top: calc(var(--topbar-h) + var(--dock-h, 0px)); }
 /* 뒷판: 왼쪽 위 탭이 달린 파일집 몸통 */
 .folder__back { position: absolute; left: 14px; right: 14px; bottom: 0; height: 74px; border: 2.5px solid var(--color-ink); border-radius: 0 8px 8px 8px; background: var(--color-bg); }
 .folder__back::before { content: ""; position: absolute; left: -2.5px; top: -13px; width: 38px; height: 13px; border: 2.5px solid var(--color-ink); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--color-bg); }
-/* 레퍼런스 장: 위에서 내려와 앞판 뒤로 들어간다 */
-.folder__sheet { position: absolute; left: 50%; bottom: 14px; width: 40px; height: 30px; margin-left: -20px; border-radius: 3px; background: var(--color-ink); opacity: 0; animation: sheet-in 2.1s cubic-bezier(.4,0,.3,1) infinite; }
-.folder__sheet:nth-child(2) { background: var(--color-ai); animation-delay: .7s; margin-left: -26px; }
-.folder__sheet:nth-child(3) { background: var(--color-line-strong); animation-delay: 1.4s; margin-left: -14px; }
-/* 앞판: 아래쪽을 축으로 앞으로 젖혀져 열려 있다 */
-.folder__front { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 0; height: 58px; border: 2.5px solid var(--color-ink); border-radius: 8px; background: var(--color-bg); transform-origin: 50% 100%; transform: rotateX(-48deg); transition: transform .4s var(--ease); }
+/* 레퍼런스 장: 왼쪽·오른쪽에서 번갈아 튀어 올라 포물선을 그리고 열린 앞판 뒤로 들어간다 (3.6초에 3장) */
+.folder__sheet { position: absolute; left: 50%; bottom: 14px; width: 40px; height: 30px; margin-left: -20px; border-radius: 3px; background: var(--color-ink); opacity: 0; animation: sheet-l 3.6s infinite; }
+.folder__sheet:nth-child(2) { background: var(--color-ai); animation-name: sheet-r; animation-delay: 1.2s; margin-left: -24px; }
+.folder__sheet:nth-child(3) { background: var(--color-line-strong); animation-delay: 2.4s; margin-left: -16px; }
+/* 앞판: 아래쪽을 축으로 앞으로 젖혀져 열려 있다. 장이 들어갈 때마다 살짝 밀린다 */
+.folder__front { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 0; height: 58px; border: 2.5px solid var(--color-ink); border-radius: 8px; background: var(--color-bg); transform-origin: 50% 100%; transform: rotateX(-48deg); transition: transform .4s var(--ease); animation: flap 1.2s ease-out infinite; }
 .loading.is-done .folder__sheet { animation-play-state: paused; opacity: 0; transition: opacity .15s; }
-.loading.is-done .folder__front { transform: rotateX(0deg); }
-@keyframes sheet-in {
-  0%   { opacity: 0; transform: translateY(-74px); }
-  12%  { opacity: 1; }
-  55%  { opacity: 1; transform: translateY(0); }
-  56%, 100% { opacity: 0; transform: translateY(0); }
+.loading.is-done .folder__front { animation: none; transform: rotateX(0deg); }
+@keyframes sheet-l {
+  0%   { opacity: 0; transform: translate(-86px, 8px) rotate(-30deg); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  8%   { opacity: 1; }
+  40%  { transform: translate(-30px, -64px) rotate(-8deg); animation-timing-function: cubic-bezier(.5, 0, .75, .5); }
+  78%  { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80%, 100% { opacity: 0; transform: translate(0, 0) rotate(0); }
 }
+@keyframes sheet-r {
+  0%   { opacity: 0; transform: translate(86px, 8px) rotate(30deg); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  8%   { opacity: 1; }
+  40%  { transform: translate(30px, -64px) rotate(8deg); animation-timing-function: cubic-bezier(.5, 0, .75, .5); }
+  78%  { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80%, 100% { opacity: 0; transform: translate(0, 0) rotate(0); }
+}
+@keyframes flap { 0%, 30% { transform: rotateX(-48deg); } 38% { transform: rotateX(-41deg); } 56%, 100% { transform: rotateX(-48deg); } }
+/* 진행률: 실제 남은 차례(무료 AI 대기)와 평소 응답 시간으로 어림한다. 결과가 오면 100%를 채우고 닫힌다 */
+.meter { position: relative; width: 160px; height: 20px; margin: 10px auto 0; display: flex; align-items: center; }
+.meter__track { position: relative; width: 100%; height: 3px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.meter__fill { position: absolute; inset: 0; background: var(--color-ink); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s linear; }
+.meter__pct { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); color: var(--color-text-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @keyframes fade-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .folder__sheet { animation: none; opacity: 1; transform: translateY(-14px); }
   .folder__sheet:nth-child(n+2) { display: none; }
-  .folder__front { transition: none; }
+  .folder__front { animation: none; transition: none; }
 }
 
+
+/* ---------- 내 파일집: 프로젝트 ----------
+ * 프로젝트 = 폴더. '모든 저장'과 프로젝트 탭이 한 줄에 놓이고, 프로젝트를 고르면 그 프로젝트의 방향 메모·방향 요약이 위에 열린다.
+ * 고른 프로젝트는 '지금 담는 프로젝트'가 되어 탐색에서 저장하면 그 프로젝트에 바로 담긴다 (독에 이름이 보인다). */
+.projects { display: none; padding: 40px 0 0; }
+body[data-view="saved"] .projects { display: block; }
+.projects__title { margin: 0 0 16px; font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; }
+.projects__list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ptab { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 14px; font-weight: 600; white-space: nowrap; transition: box-shadow .15s, background .15s, color .15s; }
+.ptab:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.ptab svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ptab__n { color: var(--color-text-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ptab.is-active { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; }
+.ptab.is-active .ptab__n { color: rgba(255, 255, 255, .7); }
+.ptab--new { color: var(--color-text-muted); box-shadow: none; border: 1px dashed var(--color-line-strong); }
+.ptab--new:hover { color: var(--color-text); box-shadow: none; border-color: var(--color-ink); }
+.ptab--sm { height: 32px; padding: 0 12px 0 10px; font-size: 13px; }
+/* 새 프로젝트 이름 넣기 (탭 줄·상세의 담기 줄에서 같은 모양) */
+.newproj { display: inline-flex; align-items: center; gap: 6px; }
+.newproj input { width: 200px; height: 38px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-ink); font-size: 14px; }
+.newproj input:focus { outline: none; }
+.newproj--sm input { height: 32px; width: 170px; font-size: 13px; }
+.newproj--sm .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+.project { margin: 20px 0 0; padding: 20px 24px 22px; border-radius: var(--radius-lg); background: var(--color-surface); }
+.project__top { display: flex; align-items: center; gap: 12px; }
+.project__name { flex: 1; min-width: 0; height: 40px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; text-overflow: ellipsis; transition: background .15s, box-shadow .15s; }
+.project__name:hover { background: var(--color-bg); }
+.project__name:focus { outline: none; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-ink); }
+.project__count { flex: none; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.project__del { flex: none; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.project__del:hover { background: var(--color-bg); color: var(--color-text); }
+.project__del.is-confirm { background: var(--color-bg); color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
+.project__label, .keep__label { display: block; margin: 16px 0 6px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.keep__label:first-child { margin-top: 0; }
+/* 메모 입력 (프로젝트 방향 메모 · 레퍼런스 메모 공통) */
+.memo { display: block; width: 100%; min-height: 64px; padding: 10px 12px; border: 0; border-radius: var(--radius); background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); font: inherit; font-size: 14px; line-height: 1.55; resize: vertical; transition: box-shadow .15s; }
+.memo:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.memo:focus { outline: none; box-shadow: inset 0 0 0 1px var(--color-ink); }
+.memo::placeholder { color: var(--color-text-muted); }
+/* 방향 요약: 담은 레퍼런스에서 공통 분야·키워드·무드·색을 모아 보여 준다 (AI 해석 박스와 같은 두 단 목록) */
+.project__sum { margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(17, 17, 17, .08); }
+.sum__head { margin: 0; font-size: 13px; font-weight: 700; }
+.sum__desc { margin: 2px 0 0; color: var(--color-text-muted); font-size: 12px; }
+.sum__groups { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 10px 16px; margin: 14px 0 0; }
+.sum__groups dt { color: var(--color-text-muted); font-size: 12px; font-weight: 600; line-height: 28px; }
+.sum__groups dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.sum__groups dd > span { display: inline-flex; align-items: center; gap: 5px; height: 28px; white-space: nowrap; }
+.sum__cat { padding: 0 12px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-on-ink); font-weight: 600; }
+.sum__mood { padding: 0 12px; border-radius: var(--radius-pill); background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line-strong); font-weight: 500; }
+.sum__groups dd.sum__keys { gap: 4px 14px; }
+.sum__keys span { font-weight: 500; }
+.sum__n { color: var(--color-text-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sum__cat .sum__n { color: rgba(255, 255, 255, .7); }
+.sum__color { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.sum__groups dd.sum__colors { gap: 6px; }
+/* 상세: 담을 프로젝트 + 메모 */
+.keep { padding: 16px 18px 14px; border-radius: var(--radius-lg); background: var(--color-surface); }
+.keep__projects { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.keep__projects .ptab.is-active svg { fill: currentColor; }
+.keep__hint { margin: 6px 0 0; color: var(--color-text-muted); font-size: 12px; }
+/* 카드: 내 파일집에서 레퍼런스 메모 두 줄 */
+.card__memo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: 12px; line-height: 1.5; white-space: normal; }
+/* 내 파일집에서는 카드 버튼이 '빼기'라서 흰 버튼으로, 마우스를 올렸을 때만 보인다 (터치 화면은 늘 보임) */
+body[data-view="saved"] .card__save.is-saved { background: var(--color-bg); color: var(--color-text); opacity: 0; }
+body[data-view="saved"] .card__save.is-saved:hover { background: var(--color-surface); }
+body[data-view="saved"] .card:hover .card__save, body[data-view="saved"] .card:focus-within .card__save { opacity: 1; }
+@media (hover: none) { body[data-view="saved"] .card__save.is-saved { opacity: 1; } }
+#dockLabel { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+@media (max-width: 720px) {
+  .projects { padding-top: 24px; }
+  .projects__title { font-size: 22px; margin-bottom: 12px; }
+  .projects__list { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
+  .projects__list::-webkit-scrollbar { display: none; }
+  .ptab, .newproj { flex: none; }
+  .newproj input { width: 150px; }
+  .project { padding: 16px; }
+  .project__name { font-size: 18px; }
+  .sum__groups { grid-template-columns: 44px minmax(0, 1fr); gap: 8px 12px; }
+  #dockLabel { max-width: 120px; }
+}
