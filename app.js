@@ -723,7 +723,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     el.hidden = !sync.available;
     if (!sync.available) return;
     el.classList.toggle('is-error', sync.status === 'error');
-    if (!sync.user) { el.innerHTML = '로그인하면 내 파일집을 다른 기기에서도 이어서 볼 수 있어요. <button type="button" class="linkbtn" data-open-account>로그인</button>'; return; }
+    if (!sync.user) { el.innerHTML = '로그인하면 내 파일집을 <span class="nw">다른 기기에서도</span> 이어서 볼 수 있어요. <button type="button" class="linkbtn" data-open-account>로그인</button>'; return; }
     el.textContent = (sync.user.email || sync.user.name) + ' 계정 · ' + (syncText() || '계정에 저장돼요');
   }
   function avatarHTML(u) {
@@ -1241,6 +1241,19 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       '<button type="button" class="hero__word' + (w[4] === 'wide' ? ' hero__word--wide' : '') + '" data-suggest="' + esc(w[0]) + '" style="--x:' + w[1] + '%;--y:' + w[2] + '%;--fs:' + w[3] + 'px' +
       ';--tint:' + HERO_TINTS[i % HERO_TINTS.length][0] + ';--tint-ink:' + HERO_TINTS[i % HERO_TINTS.length][1] +
       (w[5] != null ? ';--mx:' + w[5] + '%;--my:' + w[6] + '%' : '') + '">' + esc(w[0]) + '</button>').join('');
+    requestAnimationFrame(fitHeroWords);
+  }
+  // 배경 검색어가 화면 가장자리에서 잘리지 않게, 넘치는 만큼만 안쪽으로 민다 (16px 여백)
+  function fitHeroWords() {
+    const box = $('#hero').getBoundingClientRect();
+    document.querySelectorAll('.hero__word').forEach(b => {
+      b.style.setProperty('--dx', '0px');
+      const r = b.getBoundingClientRect();
+      if (!r.width) return;
+      const over = r.right - (box.right - 16), under = (box.left + 16) - r.left;
+      if (over > 0) b.style.setProperty('--dx', -Math.round(over) + 'px');
+      else if (under > 0) b.style.setProperty('--dx', Math.round(under) + 'px');
+    });
   }
   /* 상단 검색 고정: 가운데 검색이 상단 바 뒤로 지나가면 상단 바에 검색을 보인다. 내 파일집·상세에서는 늘 보인다 */
   let heroSearchVisible = true;
@@ -1257,7 +1270,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     }, { rootMargin: '-' + (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'), 10) || 64) + 'px 0px 0px 0px' });
     let io = make();
     io.observe(form);
-    window.addEventListener('resize', () => { io.disconnect(); io = make(); io.observe(form); });
+    window.addEventListener('resize', () => { io.disconnect(); io = make(); io.observe(form); fitHeroWords(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeroWords);   // 서체가 늦게 오면 글자 폭이 바뀐다
   }
   // 검색 입력은 가운데·상단 두 곳이라 내용을 맞춰 둔다
   function setSearchText(v) { $('#searchInput').value = v; $('#heroInput').value = v; }
@@ -1596,7 +1610,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   let toastTimer;
   function toast(msg, kind) {
     const el = $('#toast');
-    el.textContent = msg;
+    // ' · '로 이은 두 문장은 줄이 바뀔 때 그 사이에서 바뀌도록 덩어리로 나눈다
+    const parts = String(msg).split(' · ');
+    el.innerHTML = parts.map((t, i) => '<span class="toast__part">' + esc(t) + (i < parts.length - 1 ? ' ·' : '') + '</span>').join(' ');
     el.className = 'toast is-show' + (kind ? ' is-' + kind : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.className = 'toast'; }, 1800);
@@ -1725,6 +1741,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     renderMoodChips();
     renderGrid();
     updateDock();
+    if (view === 'explore') requestAnimationFrame(fitHeroWords);
   }
   async function runSearch(q) {
     q = q.trim();
@@ -1838,7 +1855,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#fileSource').innerHTML = hasUrl
       ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.platform) + ' · ' + esc(r.url.replace(/^https:\/\/(www\.)?/, '').replace(/\?utm_[^#]*$/, '')) + '</a>'
       : esc(r.platform || '');
-    $('#fileLicense').textContent = r.license;
+    // 라이선스 이름(CC BY-NC-ND)과 괄호 설명은 각각 한 덩어리로 줄바꿈한다 ('CC BY-NC- / ND', '(저작자표시 / ·비영리…'처럼 끊기지 않게)
+    const lic = /^(.*?)\s(\(.+\))$/.exec(r.license || '');
+    $('#fileLicense').innerHTML = lic ? '<span class="nw">' + esc(lic[1]) + '</span> <span class="nw">' + esc(lic[2]) + '</span>' : esc(r.license || '');
     $('#fileNote').textContent = beNum(r)
       ? '이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 받지 않고 Behance가 공식으로 제공하는 미리보기를 그대로 보여 줘요. 작업을 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
       : r.photo
