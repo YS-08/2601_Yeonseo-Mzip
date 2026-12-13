@@ -1066,15 +1066,22 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       return;
     }
     const r = state.aiResult;
-    const group = (label, list) => list.length ? '<div class="ai-box__group"><span>' + label + '</span>' + list.map(x => '<em>' + esc(x) + '</em>').join('') + '</div>' : '';
+    /* 해석 결과는 위계대로 한 줄에 하나씩: 분야(진한 면) > 무드(선 알약) > 키워드(#글자) > Behance 링크(구분선 아래, 작게).
+     * 앞 줄에 나온 말은 뒤 줄에서 빼서 같은 말이 겹쳐 보이지 않게 한다 */
+    const seen = new Set();
+    const fresh = list => (list || []).filter(x => { const k = String(x).replace(/\s+/g, '').toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    const cats = fresh(r.categories), moods = fresh(r.tags), keys = fresh(r.keywords);
+    const row = (label, cls, list, fmt) => list.length ? '<dt>' + label + '</dt><dd class="ai-box__vals ai-box__vals--' + cls + '">' + list.map(fmt).join('') + '</dd>' : '';
+    const groups = row('분야', 'cat', cats, x => '<span>' + esc(x) + '</span>') +
+      row('무드', 'mood', moods, x => '<span>' + esc(x) + '</span>') +
+      row('키워드', 'key', keys, x => '<span>#' + esc(x) + '</span>');
     box.innerHTML =
-      '<div class="ai-box__head"><strong>AI 해석</strong><span class="pill' + (r.mode === 'ai' ? ' pill--on' : '') + '">' +
-        (r.mode === 'ai' ? 'AI · ' + esc(r.model || 'server') : '데모 모드') + '</span></div>' +
+      '<p class="ai-box__head">AI 해석</p>' +
       '<p class="ai-box__summary">' + esc(r.summary) + '</p>' +
-      '<div class="ai-box__groups">' + group('분야', r.categories) + group('무드', r.tags) + group('키워드', r.keywords) + '</div>' +
-      ((r.behance || []).length ? '<div class="ai-box__group ai-box__group--links"><span>Behance에서 더 보기</span>' +
-        r.behance.map(b => '<a href="' + esc(behanceSearchUrl(b)) + '" target="_blank" rel="noopener noreferrer">' + esc(b) + ' ↗</a>').join('') +
-        (r.behanceNote ? '<small>' + esc(r.behanceNote) + '</small>' : '') + '</div>' : '') +
+      (groups ? '<dl class="ai-box__groups">' + groups + '</dl>' : '') +
+      ((r.behance || []).length ? '<div class="ai-box__links"><span class="ai-box__label">Behance에서 더 보기</span><div class="ai-box__vals ai-box__vals--link">' +
+        r.behance.map(b => '<a href="' + esc(behanceSearchUrl(b)) + '" target="_blank" rel="noopener noreferrer">' + esc(b) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>').join('') +
+        '</div>' + (r.behanceNote ? '<small>' + esc(r.behanceNote) + '</small>' : '') + '</div>' : '') +
       (r.note ? '<p class="ai-box__note ai-box__note--' + (r.noteKind || 'warn') + '">' + esc(r.note) + ' <button type="button" class="linkbtn" data-open-settings>연결 상태 보기</button></p>' : '');
   }
 
