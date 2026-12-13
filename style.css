@@ -466,3 +466,31 @@ html.is-intro .reveal { position: fixed; inset: 0; z-index: 70; display: grid; p
 html.is-intro .topbar__inner > *, html.is-intro #main, html.is-intro .footer, html.is-intro .dock { opacity: 0; }
 html.is-intro body { overflow: hidden; }
 @media (max-width: 720px) { .reveal__logo { font-size: 36px; } }
+
+/* ---------- AI 검색 중 화면 ----------
+ * 상단 바 아래를 흰 면으로 덮고 가운데에 진행 상황. 표시는 카드 4장이 차례로 채워지는 작은 표시(레퍼런스를 고르는 모습)와
+ * 세 단계, 지난 시간. 무료 AI 차례를 기다릴 때는 남은 시간을 센다. '기다리지 않고 바로 보기'는 데모 해석으로 바로 보여 준다. */
+.loading { position: fixed; left: 0; right: 0; top: var(--topbar-h); bottom: 0; z-index: 18; display: grid; place-items: center; padding: 24px; background: var(--color-bg); animation: fade .2s ease both; }
+body.is-docked .loading { top: calc(var(--topbar-h) + var(--dock-h, 0px)); }
+.loading__inner { width: min(420px, 100%); text-align: center; }
+.loading__mark { display: inline-grid; grid-template-columns: repeat(2, 28px); gap: 6px; margin-bottom: 28px; }
+.loading__mark i { position: relative; width: 28px; height: 21px; border-radius: var(--radius-sm); background: var(--color-surface); overflow: hidden; }
+.loading__mark i::after { content: ""; position: absolute; inset: 0; background: var(--color-ink); opacity: 0; animation: tile 2s var(--ease) infinite; }
+.loading__mark i:nth-child(2)::after { animation-delay: .25s; }
+.loading__mark i:nth-child(4)::after { animation-delay: .5s; }
+.loading__mark i:nth-child(3)::after { animation-delay: .75s; }
+@keyframes tile { 0%, 100% { opacity: 0; } 25%, 55% { opacity: 1; } 80% { opacity: 0; } }
+.loading__query { margin: 0 0 6px; color: var(--color-text-muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loading__title { margin: 0 0 24px; font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: -0.03em; }
+.loading__steps { display: inline-flex; flex-direction: column; gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; text-align: left; font-size: 14px; color: #B8B8B8; }
+.loading__steps li { display: flex; align-items: center; gap: 10px; transition: color .25s; }
+.loading__steps li::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+.loading__steps li.is-now { color: var(--color-text); font-weight: 600; }
+.loading__steps li.is-now::before { box-shadow: inset 0 0 0 1.5px var(--color-line); border-top: 0; background: conic-gradient(var(--color-ink) 0 25%, transparent 0); -webkit-mask: radial-gradient(circle, transparent 5.5px, #000 6px); mask: radial-gradient(circle, transparent 5.5px, #000 6px); animation: spin .9s linear infinite; }
+.loading__steps li.is-done { color: var(--color-text-muted); }
+.loading__steps li.is-done::before { box-shadow: none; background: var(--color-ink); -webkit-mask: none; mask: none; content: "✓"; color: var(--color-on-ink); font-size: 10px; line-height: 16px; text-align: center; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading__time { margin: 0 0 20px; color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.loading__time:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .loading__mark i::after { animation: none; opacity: .5; } .loading__steps li.is-now::before { animation: none; } }
+@media (max-width: 720px) { .loading__title { font-size: 19px; } }

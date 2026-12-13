@@ -664,6 +664,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   // 서버(/api/chat)를 통해 AI 호출. 키와 모델은 서버가 정한다.
   async function callChat(messages, timeoutMs) {
     const ctrl = new AbortController();
+    chatCtrl = ctrl;                 // '기다리지 않고 바로 보기'로 멈출 수 있게
     // 무료 AI는 차례를 기다리는 시간(최대 약 1분 50초)을 더해 준다
     const timer = setTimeout(() => ctrl.abort(), (timeoutMs || AI_CONFIG.timeoutMs) + (chatMode() === 'public' ? 110000 : 0));
     try {
@@ -672,6 +673,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         const send = () => fetch(PUBLIC_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: PUBLIC_AI.model, messages: messages, response_format: { type: 'json_object' }, private: true }) });
         await waitTurn(publicLast + PUBLIC_AI.gap - Date.now(), ctrl.signal);
+        if (ctrl.signal.aborted) throw new DOMException('aborted', 'AbortError');   // 기다리다 그만두면 차례를 쓰지 않는다
         publicLast = Date.now();
         res = await send();
         if (res.status === 402 || res.status === 429) {          // 한도: 알려 준 시간만큼 기다렸다가 한 번 더
@@ -695,14 +697,57 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   async function waitTurn(ms, signal) {
     if (!(ms > 0)) return;
     const end = Date.now() + ms;
+    turnUntil = end;
     while (Date.now() < end) {
-      if (signal && signal.aborted) return;
+      if (signal && signal.aborted) { turnUntil = 0; return; }
       const el = document.querySelector('.ai-box__loading');
       if (el) el.firstChild.nodeValue = '무료 AI는 45초에 한 번 쓸 수 있어요 · ' + Math.ceil((end - Date.now()) / 1000) + '초 뒤에 해석을 시작해요';
       await new Promise(r => setTimeout(r, Math.min(1000, end - Date.now())));
     }
+    turnUntil = 0;
+    loadingStart = Date.now();      // 차례가 와서 실제로 해석을 시작한 때부터 단계를 센다
     const el = document.querySelector('.ai-box__loading');
     if (el) el.firstChild.nodeValue = 'AI가 검색어를 해석하고 레퍼런스를 고르는 중이에요';
+  }
+
+  /* AI 검색 중 화면 — 0.4초 넘게 걸릴 때만 띄운다(데모처럼 바로 끝나면 깜빡이지 않게).
+   *  단계는 보통 걸리는 시간에 맞춘 안내이고, 실제 결과가 오면 바로 닫힌다. */
+  let chatCtrl = null, turnUntil = 0, loadingStart = 0, loadingTimer = 0, loadingTick = 0, userSkipped = false;
+  function showLoading(q) {
+    hideLoading();
+    loadingStart = Date.now();
+    loadingTimer = setTimeout(() => {
+      $('#loadingQuery').textContent = '‘' + clip(q, 40) + '’';
+      $('#loading').hidden = false;
+      paintLoading();
+      loadingTick = setInterval(paintLoading, 250);
+    }, 400);
+  }
+  function paintLoading() {
+    const now = Date.now();
+    const steps = document.querySelectorAll('#loadingSteps li');
+    if (turnUntil > now) {
+      $('#loadingTitle').textContent = '무료 AI 차례를 기다리고 있어요';
+      $('#loadingTime').textContent = '무료 AI는 같은 인터넷에서 45초에 한 번 쓸 수 있어요 · ' + Math.ceil((turnUntil - now) / 1000) + '초 뒤에 시작해요';
+      steps.forEach(li => li.className = '');
+      return;
+    }
+    const sec = (now - loadingStart) / 1000;
+    const at = sec < 2 ? 0 : sec < 6 ? 1 : 2;
+    steps.forEach((li, i) => { li.className = i < at ? 'is-done' : i === at ? 'is-now' : ''; });
+    $('#loadingTitle').textContent = 'AI가 레퍼런스를 고르고 있어요';
+    $('#loadingTime').textContent = Math.floor(sec) + '초 지났어요 · 보통 10~20초 걸려요';
+  }
+  function hideLoading() {
+    clearTimeout(loadingTimer); clearInterval(loadingTick);
+    $('#loading').hidden = true;
+  }
+  function skipLoading() {
+    if ($('#loading').hidden) return false;
+    userSkipped = true;
+    if (chatCtrl) chatCtrl.abort();
+    hideLoading();
+    return true;
   }
 
   async function searchWithAI(q) {
@@ -814,7 +859,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
     return {
       mode: 'demo',
-      note: reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
+      note: reason === 'skip' ? '기다리지 않고 데모 해석으로 먼저 보여 드려요. 다시 검색하면 AI가 해석해요.' : reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
       noteKind: reason === 'error' ? 'error' : 'warn',
       categories: cats, tags: tags.slice(0, 5), keywords: keywords, behance: cleanBehanceQueries([], q),
       summary: '‘' + clip(q, 30) + '’ 검색을 ' + (cats.length ? cats.join('·') : '모든 분야') + ', ' + (tags.length ? tags.join('·') : '무드 미지정') + ' 기준으로 해석했어요.',
@@ -828,7 +873,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (!state.backend.available) await detectBackend(); // 서버가 늦게 켜졌을 수 있어 한 번 더 확인 (서버가 있으면 서버 AI를 먼저 쓴다)
       if (chatMode() === 'none') return demoSearch(q, 'offline');
       try { return await searchWithAI(q); }
-      catch (err) { return demoSearch(q, 'error', describeError(err)); }
+      catch (err) { return userSkipped ? demoSearch(q, 'skip') : demoSearch(q, 'error', describeError(err)); }
     },
     similar(base, limit) {
       return allItems().filter(r => r.id !== base.id).map((r, idx) => {
@@ -1179,11 +1224,14 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.category = state.category === PHOTO_CAT && state.view === 'explore' ? PHOTO_CAT : ALL;   // 사진·무드에서 검색하면 그 자리에서 결과를 본다
     state.mood = '';
     renderChips();
-    if (!q) { state.aiResult = null; state.aiLoading = false; state.reasons = {}; renderGrid(); return; }
+    if (!q) { hideLoading(); if (chatCtrl) chatCtrl.abort(); state.aiResult = null; state.aiLoading = false; state.reasons = {}; renderGrid(); return; }
     state.aiLoading = true;
     renderGrid();
+    userSkipped = false;
+    showLoading(q);
     const result = await ReferenceProvider.search(q);
     if (seq !== searchSeq) return;
+    hideLoading();
     state.aiLoading = false;
     state.aiResult = result;
     state.reasons = result.reasons;
@@ -1894,11 +1942,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       setSettingsStatus(r.msg, r.ok ? 'ok' : 'error');
     });
     $('#aiBox').addEventListener('click', e => { if (e.target.closest('[data-open-settings]')) openSettings(); });
+    $('#loadingSkip').addEventListener('click', skipLoading);
 
     document.addEventListener('keydown', e => {
       if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (e.key !== 'Escape') return;
-      if (closeViewer() || closeAdd() || closeSettings()) return;
+      if (skipLoading() || closeViewer() || closeAdd() || closeSettings()) return;
       if (state.openId && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) closeFile();
     });
   }
