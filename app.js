@@ -1541,8 +1541,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const folderBack = () => '<svg class="drawer__back" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path d="' + FOLDER_PATH + '"/></svg>';
   const ymd = t => { const d = new Date(t); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
   function drawerHTML(id, name, ids, on, last, color) {
-    const papers = ids.slice(0, 3).map(byId).filter(Boolean).map(r => '<span class="drawer__paper"><span>' +
-      (r.image ? '<img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">' : '') + '</span></span>').join('');
+    const refs = ids.slice(0, 3).map(byId).filter(Boolean);
+    // 이미지 없는 작업(이름만 적힌 종이)은 가운데 맨 앞 자리로 — 다른 카드에 가려 이름이 안 보이지 않게
+    const plain = refs.findIndex(r => !r.image);
+    if (refs.length > 1 && plain !== -1 && plain !== 1) refs.splice(1, 0, refs.splice(plain, 1)[0]);
+    const papers = refs.map(r => '<span class="drawer__paper"><span>' +
+      (r.image ? '<img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">'
+        : '<em class="drawer__paper-name">' + esc(r.platform || '레퍼런스') + '</em>') + '</span></span>').join('');   // 이미지가 없는 작업(링크로 추가한 Behance 등)은 플랫폼 이름
     return '<div class="drawer' + (on ? ' is-active' : '') + '" style="--folder:' + color + '">' +
       '<button type="button" class="drawer__open" data-project="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 폴더 열기 · 레퍼런스 ' + ids.length + '개">' +
       folderBack() + '<span class="drawer__papers">' + papers + '</span>' +

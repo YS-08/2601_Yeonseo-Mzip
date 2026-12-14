@@ -725,6 +725,10 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 .drawer__paper { position: absolute; top: 17%; width: 46%; aspect-ratio: 4 / 3; padding: 2.4cqw; border-radius: 4cqw; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), inset 0 0 0 1px rgba(0, 0, 0, .04); transition: transform .3s var(--ease); }
 .drawer__paper span { display: block; width: 100%; height: 100%; border-radius: 2.2cqw; overflow: hidden; background: #E9E9E9; }
 .drawer__paper img { width: 100%; height: 100%; object-fit: cover; }
+.drawer__paper span:has(.drawer__paper-name) { display: grid; place-items: start center; padding-top: 3.2cqw; background: var(--color-surface); }   /* 폴더 위로 보이는 윗부분에 이름 */
+.drawer__paper-name { color: var(--color-text-muted); font-size: max(10px, 4cqw); font-style: normal; font-weight: 700; letter-spacing: -0.01em; }
+/* 썸네일을 불러오지 못한 종이도 플랫폼 이름 대신 빈 회색이 아니라 같은 면으로 */
+.drawer__paper.is-broken span { background: var(--color-surface); }
 .drawer__paper:nth-child(1) { left: 12%; transform: rotate(-10deg); }
 .drawer__paper:nth-child(2) { left: 27%; top: 13%; z-index: 1; transform: rotate(-2deg); }
 .drawer__paper:nth-child(3) { left: 42%; top: 16%; transform: rotate(8deg); }
