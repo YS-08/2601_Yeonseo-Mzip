@@ -931,3 +931,11 @@ body[data-view="saved"] .dock { display: none; }
   .mood-read__points li { grid-template-columns: 52px minmax(0, 1fr); }
   .picker { width: 288px; }
 }
+/* 참고 포인트를 고르기 전: 담기 줄을 흐리게 (누르면 안내 문구) */
+.picker__item.is-locked { opacity: .42; }
+.picker__item.is-locked:hover { background: transparent; }
+.why__err { margin: 6px 0 0; color: var(--color-error); font-size: 12px; font-weight: 600; }
+.why__err[hidden] { display: none; }
+.why--pick .why__err { margin-top: 8px; }
+.addref__why { margin: 0 0 20px; }
+.addref__why .keep__label { margin-top: 0; }

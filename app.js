@@ -877,20 +877,14 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : PUBLIC_AI ? 'public' : 'none');
   const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : state.backend.model || 'server');
 
+  // 사용자에게 보이는 오류 문구: 원인(서버·키·모델 등)은 말하지 않고, 할 수 있는 일만 알려 준다
+  const CONTACT = 'd2519@e-mirim.hs.kr';
   function describeError(err) {
-    const m = err && err.message ? ' (' + clip(err.message, 140) + ')' : '';
-    if (err && err.name === 'AbortError') return '응답이 너무 오래 걸려 중단했어요. 잠시 후 다시 시도해 주세요.';
-    if (err && err.empty) return 'AI가 쓸 수 있는 결과를 돌려주지 않았어요. 다시 시도해 주세요.';
-    if (err && (err.status === 401 || err.status === 403)) return '서버의 AI 인증 설정에 문제가 있어요. 서비스 관리자에게 알려 주세요' + m + '.';
-    if (err && err.status === 404) return 'AI 서버 주소 또는 모델 설정을 찾을 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
-    if (err && err.status === 429 && /credit|quota|billing/i.test(err.message || '')) return 'OpenAI 계정에 남은 크레딧이 없어 AI를 쓸 수 없어요. 서비스 관리자에게 알려 주세요' + m + '.';
-    if (err && (err.status === 429 || err.status === 402) && chatMode() === 'public') return '무료 공개 AI는 같은 인터넷에서 45초에 한 번만 쓸 수 있어요. 잠시 뒤에 다시 검색해 주세요' + m + '.';
-    if (err && err.status === 429) return (chatMode() === 'public' ? '무료 공개 AI는 잠깐에 한 번만 쓸 수 있어요. 잠시 뒤에 다시 검색해 주세요' : 'AI 사용량이 많아 잠시 제한됐어요. 조금 뒤에 다시 시도해 주세요') + m + '.';
-    if (err && /api key not valid|api_key_invalid|invalid api key/i.test(err.message || '')) return '서버의 AI 키가 올바르지 않아요. .env 의 OPENAI_API_KEY 를 확인해 주세요' + m + '.';
-    if (err && /model/i.test(err.message || '') && /not found|not supported|is not|invalid/i.test(err.message || '')) return '서버에 설정한 AI 모델 이름을 찾을 수 없어요. .env 의 OPENAI_MODEL 을 확인해 주세요' + m + '.';
-    if (err && err.status) return 'AI 서버 오류 ' + err.status + m + '.';
-    if (err instanceof SyntaxError) return 'AI 응답 형식이 올바르지 않았어요. 다시 시도해 주세요.';
-    return chatMode() === 'public' ? '무료 공개 AI에 연결하지 못했어요. 인터넷 연결을 확인하거나 잠시 뒤에 다시 시도해 주세요.' : 'AI 서버에 연결하지 못했어요. 서버가 켜져 있는지(node server.js) 확인해 주세요.';
+    if (err && err.name === 'AbortError') return '응답이 너무 오래 걸려 멈췄어요. 잠시 뒤에 다시 시도해 주세요.';
+    if (err && (err.empty || err instanceof SyntaxError)) return 'AI가 답을 제대로 주지 않았어요. 다시 시도해 주세요.';
+    if (err && (err.status === 429 || err.status === 402)) return '지금 AI를 쓰는 사람이 많아요. 잠시 뒤에 다시 시도해 주세요.';
+    if (err && err.status) return 'AI에 문제가 생겼어요. 계속되면 ' + CONTACT + '로 알려 주세요.';
+    return '인터넷 연결을 확인하고 다시 시도해 주세요.';
   }
 
   async function httpError(res) {
@@ -939,7 +933,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     while (Date.now() < end) {
       if (signal && signal.aborted) { turnUntil = 0; return; }
       const el = document.querySelector('.ai-box__loading');
-      if (el) el.firstChild.nodeValue = '무료 AI는 45초에 한 번 쓸 수 있어요 · ' + Math.ceil((end - Date.now()) / 1000) + '초 뒤에 해석을 시작해요';
+      // (차례를 기다리는 동안에도 같은 문구를 둔다 — 기다리는 이유는 사용자에게 필요하지 않다)
       await new Promise(r => setTimeout(r, Math.min(1000, end - Date.now())));
     }
     turnUntil = 0;
@@ -1125,7 +1119,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
     return {
       mode: 'demo',
-      note: reason === 'skip' ? '기다리지 않고 데모 해석으로 먼저 보여 드려요. 다시 검색하면 AI가 해석해요.' : reason === 'error' ? 'AI 연결에 실패해 아래는 데모 결과예요. 원인: ' + detail : 'AI가 연결되지 않아 데모 해석으로 보여줘요.',
+      note: reason === 'skip' ? '빠른 결과로 먼저 보여 드려요. 다시 검색하면 AI가 골라 드려요.' : reason === 'error' ? 'AI 결과를 받지 못해 검색어와 가까운 레퍼런스를 보여 드려요. ' + detail : 'AI에 연결되지 않아 검색어와 가까운 레퍼런스를 보여 드려요.',
       noteKind: reason === 'error' ? 'error' : 'warn',
       categories: cats, tags: tags.slice(0, 5), keywords: keywords, behance: cleanBehanceQueries([], q),
       summary: '‘' + clip(q, 30) + '’ 검색을 ' + (cats.length ? cats.join('·') : '모든 분야') + ', ' + (tags.length ? tags.join('·') : '무드 미지정') + ' 기준으로 해석했어요.',
@@ -1210,7 +1204,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#chips').innerHTML = CATEGORIES.map(chip).join('') + (CHIP_CATS.length > CATEGORIES.length ? '<span class="chips__sep" aria-hidden="true"></span>' + chip(PHOTO_CAT) : '');
     renderMoodChips();
   }
-  const PHOTO_NOTE = 'Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.';
+  const PHOTO_NOTE = 'Unsplash 사진으로 모은 색감·무드 레퍼런스예요.';
   // 사진·무드 화면의 무드 칩 (사진 수가 많아 무드로 좁혀 본다)
   function renderMoodChips() {
     const box = $('#moods');
@@ -1671,6 +1665,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const e = clip(w.e, 40);
     return t.length || e ? { t: t, e: e } : null;
   }
+  const hasWhy = w => !!(w && (w.t.length || (w.e && w.e.trim())));
   const getWhy = id => { const w = state.why[id]; return { t: w ? w.t.slice() : [], e: w ? w.e : '' }; };
   function setWhy(id, w) {
     const c = cleanWhy(w);
@@ -1777,9 +1772,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const folderKey = f => (f && f.id) || '';
   function moodReadHTML(f) {
     const key = folderKey(f), a = key ? f.analysis : state.allAnalysis;
-    if (moodBusy === key) return '<div class="mood-read" aria-live="polite"><p class="mood-read__head">AI가 이 폴더의 무드를 읽고 있어요<span class="dots"><i></i><i></i><i></i></span></p><p class="mood-read__hint">무료 AI는 차례를 기다리느라 조금 걸릴 수 있어요.</p></div>';
+    if (moodBusy === key) return '<div class="mood-read" aria-live="polite"><p class="mood-read__head">AI가 이 폴더의 무드를 읽고 있어요<span class="dots"><i></i><i></i><i></i></span></p></div>';
     const err = moodErr[key] ? '<p class="mood-read__err">' + esc(moodErr[key]) + '</p>' : '';
-    if (!a) return '<div class="mood-read mood-read--cta"><p class="mood-read__hint">AI가 담은 레퍼런스의 제목·분야와 고른 참고 포인트·메모를 읽고, 이 폴더의 무드와 방향을 정리해요. 이미지는 보지 않아요.</p>' +
+    if (!a) return '<div class="mood-read mood-read--cta"><p class="mood-read__hint">담은 레퍼런스와 참고 포인트로 이 폴더의 무드와 방향을 정리해 드려요.</p>' +
       '<button type="button" class="btn btn--ai btn--sm" data-mood-read="' + esc(key) + '">AI로 무드 읽기</button>' + err + '</div>';
     const stale = a.sig !== analysisInput(f).sig;
     return '<div class="mood-read"><p class="mood-read__head">AI가 읽은 무드' + (a.at ? ' <span>· ' + ymd(a.at) + '</span>' : '') + '</p>' +
@@ -1827,14 +1822,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!kw.contains(document.activeElement) || !kw.querySelector('.why__etc')) kw.innerHTML = whyChipsHTML(getWhy(r.id), keepEtcOpen);
     const note = $('#keepNote');
     if (document.activeElement !== note) note.value = state.notes[r.id] || '';
-    $('#keepHint').textContent = !state.projects.length
-      ? '프로젝트를 만들면 레퍼런스를 프로젝트별로 나눠 담을 수 있어요. 메모를 쓰면 내 파일집에 함께 저장돼요.'
-      : isSaved(r.id) ? '메모는 이 브라우저의 내 파일집에 레퍼런스와 함께 저장돼요.' : '프로젝트를 고르거나 메모를 쓰면 내 파일집에 함께 저장돼요.';
+    $('#keepWhyErr').hidden = true;
+    $('#keepHint').textContent = isSaved(r.id) ? '' : '참고 포인트를 고르면 내 파일집에 담겨요.';
+    $('#keepHint').hidden = isSaved(r.id);
   }
   let keepEtcOpen = false, whyTimer = 0;
   // 상세에서 참고 포인트를 고르면 바로 남긴다. 저장 전 레퍼런스면 내 파일집에 함께 저장한다
   function keepWhy(id, w) {
     setWhy(id, w);
+    if (hasWhy(w)) $('#keepWhyErr').hidden = true;
     if ((w.t.length || w.e) && !isSaved(id)) { save(id, { quiet: true }); toast('참고 포인트와 함께 내 파일집에 저장했어요', 'success'); }
     else persist();
   }
@@ -1846,8 +1842,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function saveNote(id, text) {
     const t = clip(text, 500);
     if (t) state.notes[id] = t; else delete state.notes[id];
-    if (t && !isSaved(id)) { save(id, { quiet: true }); toast('메모와 함께 내 파일집에 저장했어요', 'success'); }
-    else persist();
+    persist();          // 메모만으로는 담지 않는다 (참고 포인트를 고르면 메모와 함께 담긴다)
   }
 
   function syncSaveButtons(id) {
@@ -1928,12 +1923,27 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function pickerProjects() {
     return state.projects.map((p, i) => ({ p: p, i: i })).sort((a, b) => (b.p.used || 0) - (a.p.used || 0) || a.i - b.i).map(x => x.p);
   }
-  function renderPickWhy() { $('#pickerWhyBody').innerHTML = whyChipsHTML(pick.why, pick.etcOpen); }
+  // 참고 포인트를 하나 이상 골라야 담을 수 있다. 고르기 전에는 '담기' 줄을 흐리게 두고, 누르면 안내한다 (빼기는 언제든 된다)
+  function renderPickWhy() {
+    $('#pickerWhyBody').innerHTML = whyChipsHTML(pick.why, pick.etcOpen);
+    const ok = hasWhy(pick.why);
+    if (ok) $('#pickerWhyErr').hidden = true;
+    document.querySelectorAll('#picker [data-pick], #picker [data-pick-new]').forEach(b => {
+      const adding = b.hasAttribute('data-pick-new') || !b.classList.contains('is-on');
+      b.classList.toggle('is-locked', adding && !ok);
+      b.setAttribute('aria-disabled', adding && !ok ? 'true' : 'false');
+    });
+  }
+  function needWhy(errSel, scopeSel) {
+    $(errSel).hidden = false;
+    const first = document.querySelector(scopeSel + ' .why-chip');
+    if (first) first.focus();
+  }
   // 고른 참고 포인트를 레퍼런스에 남긴다 (저장된 레퍼런스에만)
   function commitPickWhy(id, w) { if (id && isSaved(id) && w) { setWhy(id, w); persist(); if (state.view === 'saved') { state.keepShown = state.shown; renderGrid(); } } }
   function renderPicker() {
     const id = pick.id, saved = isSaved(id);
-    renderPickWhy();
+    $('#pickerWhyErr').hidden = true;
     $('#pickerList').innerHTML = pickerProjects().map(p => {
       const on = p.ids.indexOf(id) !== -1;
       return '<button type="button" class="picker__item' + (on ? ' is-on' : '') + '" data-pick="' + esc(p.id) + '" aria-pressed="' + on + '">' + FOLDER_SVG +
@@ -1941,6 +1951,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     }).join('') + (saved ? '' : '<button type="button" class="picker__item picker__item--plain" data-pick="">' + FOLDER_SVG.replace('<svg', '<svg style="opacity:.5"') + '<span class="picker__name">' + (state.projects.length ? '프로젝트 없이 저장' : '내 파일집에 저장') + '</span></button>');
     $('#pickerFoot').innerHTML = (pick.adding ? newProjectForm('pick') : '<button type="button" class="picker__item" data-pick-new>' + PLUS_SVG + '<span class="picker__name">새 프로젝트 만들어 담기</span></button>') +
       (saved ? '<button type="button" class="picker__item picker__item--danger" data-pick-remove><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="picker__name">내 파일집에서 빼기</span></button>' : '');
+    renderPickWhy();
   }
   function placePicker() {
     const el = $('#picker'), a = pick.anchor;
@@ -1995,6 +2006,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     }
     const draft = { t: pick.why.t.slice(), e: pick.why.e };
     if (e.target.closest('[data-newproj-cancel]')) { pick.adding = false; renderPicker(); placePicker(); return; }
+    if (e.target.closest('.is-locked')) { needWhy('#pickerWhyErr', '#pickerWhyBody'); placePicker(); return; }
     if (e.target.closest('[data-pick-new]')) {
       pick.adding = true; renderPicker(); placePicker();
       const f = $('#picker [data-newproj] input'); if (f) f.focus();
@@ -2146,10 +2158,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const lic = /^(.*?)\s(\(.+\))$/.exec(r.license || '');
     $('#fileLicense').innerHTML = lic ? '<span class="nw">' + esc(lic[1]) + '</span> <span class="nw">' + esc(lic[2]) + '</span>' : esc(r.license || '');
     $('#fileNote').textContent = beNum(r)
-      ? '이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 받지 않고 Behance가 공식으로 제공하는 미리보기를 그대로 보여 줘요. 작업을 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
+      ? '이미지와 저작권은 원작자에게 있어요. 활용하려면 Behance 원본 페이지에서 조건을 확인하세요.'
       : r.photo
-      ? '사진과 저작권은 사진작가에게 있어요. M-ZIP은 Unsplash가 제공한 주소로 사진을 그대로 보여 주고, 작가와 Unsplash를 함께 밝혀요.'
-      : '이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.';
+      ? '사진과 저작권은 사진작가에게 있어요.'
+      : '이미지와 저작권은 원작자에게 있어요. 활용하려면 원본 페이지에서 라이선스를 확인하세요.';
     // 아래 이어 보기: 작업이면 비슷한 작업 + 색감·무드가 비슷한 사진, 사진이면 무드가 비슷한 작업
     const more = r.photo ? worksForPhoto(r, 20) : ReferenceProvider.similar(r, 20);
     $('#pinMoreTitle').textContent = r.photo ? '이 사진과 무드가 비슷한 작업' : '비슷한 무드 더 보기';
@@ -2334,7 +2346,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         result.reasons[id] = 'Behance에서 ‘' + q + '’로 찾은 작업이에요';
         added.push(it);
       });
-      result.behanceNote = added.length ? 'Behance 작업 ' + added.length + '개를 결과 끝에 더했어요 · 검색 Brave Search' : 'Behance에서 맞는 작업을 찾지 못했어요';
+      result.behanceNote = added.length ? 'Behance 작업 ' + added.length + '개를 결과 끝에 더했어요' : 'Behance에서 맞는 작업을 찾지 못했어요';
       if (added.length) { result.items = result.items.concat(added); state.reasons = result.reasons; state.keepShown = state.shown; renderGrid(); }
       else renderAiBox();
     } catch (e) { /* 검색 결과는 그대로 둔다 */ }
@@ -2353,11 +2365,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (kind === 'none') { box.hidden = true; return; }
     if (kind === 'behance') {
       $('#galleryCount').textContent = '';
-      note.innerHTML = 'Behance가 공식으로 제공하는 작업 미리보기예요. 세부 이미지는 원본에서 볼 수 있어요.' + origin;
+      note.innerHTML = '세부 이미지는 원본 페이지에서 볼 수 있어요.' + origin;
       list.innerHTML = embedHTML(r, 'gallery__embed');
       return;
     }
-    if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 M-ZIP 서버(node server.js)가 켜져 있을 때 원본에서 불러와요.' + origin; return; }
+    if (kind === 'offline') { $('#galleryCount').textContent = ''; note.innerHTML = '작업 이미지는 원본 페이지에서 볼 수 있어요.' + origin; return; }
     if (kind === 'error') { $('#galleryCount').textContent = ''; note.innerHTML = esc(data || '작업 이미지를 불러오지 못했어요.') + origin; return; }
     galleryImages = cleanImages(data.images);
     const total = Math.max(Number(data.total) || 0, galleryImages.length);
@@ -2504,7 +2516,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     box.hidden = !m.photos.length;
     $('#pinPhotoGrid').innerHTML = m.photos.map(photoCardHTML).join('');
     const sw = pal ? '<span class="swatches" aria-hidden="true">' + pal.c.slice(0, 3).map(c => '<i style="background:' + esc(c) + '"></i>').join('') + '</span>' : '';
-    $('#pinPhotosNote').innerHTML = (pal ? '이 작업의 대표 색' + sw + '과 ' : '이 작업의 ') + '무드(' + esc(m.moods.slice(0, 3).join('·') || '—') + ')에 가까운 Unsplash 사진이에요. 사진마다 작가와 출처를 밝혀요.';
+    $('#pinPhotosNote').innerHTML = (pal ? '이 작업의 대표 색' + sw + '과 ' : '이 작업의 ') + '무드(' + esc(m.moods.slice(0, 3).join('·') || '—') + ')에 가까운 Unsplash 사진이에요.';
   }
   // Unsplash 규칙: 사진을 실제로 쓰는 순간(여기서는 내 파일집에 담을 때) 다운로드 집계를 한 번 알린다
   const tracked = new Set();
@@ -2552,12 +2564,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const stepViewer = d => { const n = viewerIndex + d; if (n >= 0 && n < galleryImages.length) { viewerIndex = n; showViewerImage(); } };
 
   /* 링크로 추가 */
-  let addFocus = null, addDraft = null, addSeq = 0;
+  let addFocus = null, addDraft = null, addSeq = 0, addWhy = { t: [], e: '' }, addEtcOpen = false;
+  const renderAddWhy = () => { $('#addWhy').innerHTML = whyChipsHTML(addWhy, addEtcOpen); };
   function setAddState(kind, msg) {
     $('#addLoading').hidden = kind !== 'loading';
     $('#addError').hidden = kind !== 'error';
     $('#addPreview').hidden = kind !== 'preview';
     $('#addSave').hidden = kind !== 'preview';
+    $('#addWhyBox').hidden = kind !== 'preview';
+    if (kind === 'preview') { $('#addWhyErr').hidden = true; renderAddWhy(); }
     if (kind === 'error') $('#addError').textContent = msg;
   }
   async function openAdd(url) {
@@ -2569,7 +2584,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#addClose').focus();
     const id = refIdFromUrl(url);
     if (!id) { setAddState('error', '노트폴리오 작업 주소(notefolio.net/작가/번호)나 Behance 작업 주소(behance.net/gallery/번호)를 넣어 주세요.'); return; }
-    if (REF_MAP[id]) { addDraft = null; closeAdd(); save(id, { project: state.view === 'saved' ? activeProject() : null }); openFile(id); return; }
+    addWhy = { t: [], e: '' }; addEtcOpen = false;
+    // 이미 M-ZIP에 있는 작업이면 그 작업 화면을 연다 (거기서 참고 포인트를 골라 담는다)
+    if (REF_MAP[id]) { addDraft = null; closeAdd(); openFile(id); toast(isSaved(id) ? '이미 내 파일집에 있는 작업이에요' : 'M-ZIP에 있는 작업이에요 · 참고 포인트를 골라 담아 주세요'); return; }
     const seq = ++addSeq;
     setAddState('loading');
     try {
@@ -2592,7 +2609,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         const draft = cleanUserRef({ url: 'https://www.behance.net/gallery/' + be[1] + (be[2] ? '/' + be[2] : ''), title: slug || 'Behance 작업', platform: 'Behance', category: '브랜딩' });
         if (draft) { showAddPreview(draft, 'Behance 미리보기에서 작가·제목을 확인하세요'); return; }
       }
-      setAddState('error', e.offline ? '링크로 추가하려면 M-ZIP 서버(node server.js)가 켜져 있어야 해요.' : e.message);
+      setAddState('error', e.offline ? '이 작업은 지금 링크로 가져올 수 없어요. Behance 작업 주소는 바로 담을 수 있어요.' : '작업 정보를 가져오지 못했어요. 주소를 확인하고 다시 시도해 주세요.');
     }
   }
   function showAddPreview(draft, countText) {
@@ -2624,6 +2641,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function confirmAdd() {
     if (!addDraft) return;
+    if (!hasWhy(addWhy)) { needWhy('#addWhyErr', '#addWhy'); return; }
     const item = Object.assign({}, addDraft, { category: $('#addCategory').value });
     if (CATEGORIES.indexOf(item.category) <= 0) item.category = '브랜딩';
     registry[item.id] = item;
@@ -2633,6 +2651,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const intoProject = state.view === 'saved' ? activeProject() : null;
     if (isSaved(item.id) && !intoProject) { toast('이미 내 파일집에 있어요'); return; }
     save(item.id, { project: intoProject });
+    setWhy(item.id, addWhy); persist();
+    if (state.view === 'saved') { state.keepShown = state.shown; renderGrid(); }
     $('#addInput').value = '';
   }
 
@@ -2760,7 +2780,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#keepProjects').addEventListener('click', e => {
       if (e.target.closest('[data-newproj-cancel]')) { closeNewProject(); return; }
       const t = e.target.closest('[data-keep-project]');
-      if (t && state.openId) { const pr = projectById(t.getAttribute('data-keep-project')); setInProject(pr, state.openId, !(pr && pr.ids.indexOf(state.openId) !== -1)); return; }
+      if (t && state.openId) {
+        const pr = projectById(t.getAttribute('data-keep-project')), adding = !(pr && pr.ids.indexOf(state.openId) !== -1);
+        if (adding && !hasWhy(getWhy(state.openId))) { needWhy('#keepWhyErr', '#keepWhy'); return; }
+        setInProject(pr, state.openId, adding); return;
+      }
       if (e.target.closest('[data-new-project]')) openNewProject('keep');
     });
     ['#projectList', '#keepProjects'].forEach(sel => {
@@ -2769,6 +2793,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         if (!f) return;
         e.preventDefault();
         const where = f.getAttribute('data-newproj');
+        if (where === 'keep' && state.openId && !hasWhy(getWhy(state.openId))) { needWhy('#keepWhyErr', '#keepWhy'); return; }
         const pr = createProject(f.querySelector('input').value);
         newProjectAt = '';
         if (where === 'keep' && state.openId) { setInProject(pr, state.openId, true); renderKeep(); }
@@ -2831,6 +2856,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (!e.target.classList.contains('why__etc') || !pick.id) return;
       pick.why.e = e.target.value;
       if (isSaved(pick.id)) commitPickWhy(pick.id, pick.why);
+      const ok = hasWhy(pick.why);
+      if (ok) $('#pickerWhyErr').hidden = true;
+      document.querySelectorAll('#picker [data-pick], #picker [data-pick-new]').forEach(b => {
+        const adding = b.hasAttribute('data-pick-new') || !b.classList.contains('is-on');
+        b.classList.toggle('is-locked', adding && !ok); b.setAttribute('aria-disabled', adding && !ok ? 'true' : 'false');
+      });
     });
     $('#picker').addEventListener('submit', e => {
       const f = e.target.closest('[data-newproj]');
@@ -2886,6 +2917,18 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#addForm').addEventListener('submit', e => { e.preventDefault(); openAdd($('#addInput').value); });
     $('#addDialog').addEventListener('click', e => { if (e.target.closest('[data-close-add]')) closeAdd(); });
     $('#addSave').addEventListener('click', confirmAdd);
+    $('#addWhy').addEventListener('click', e => {
+      const wb = e.target.closest('[data-why]');
+      if (wb) {
+        const t = wb.getAttribute('data-why'), i = addWhy.t.indexOf(t);
+        if (i === -1) addWhy.t.push(t); else addWhy.t.splice(i, 1);
+        if (hasWhy(addWhy)) $('#addWhyErr').hidden = true;
+        renderAddWhy(); const again = $('#addWhy [data-why="' + t + '"]'); if (again) again.focus();
+        return;
+      }
+      if (e.target.closest('[data-why-etc]')) { addEtcOpen = !addEtcOpen || !!addWhy.e; renderAddWhy(); const f = $('#addWhy .why__etc'); if (f && !f.hidden) f.focus(); }
+    });
+    $('#addWhy').addEventListener('input', e => { if (e.target.classList.contains('why__etc')) { addWhy.e = e.target.value; if (hasWhy(addWhy)) $('#addWhyErr').hidden = true; } });
 
     // 계정
     $('#accountBtn').addEventListener('click', openAccount);

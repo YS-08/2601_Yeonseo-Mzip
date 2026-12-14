@@ -7,7 +7,7 @@
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./style.css?v=20261214zc">
+  <link rel="stylesheet" href="./style.css?v=20261214zd">
   <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
   <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
@@ -16,7 +16,7 @@
     <div class="reveal__bg"></div>
     <div class="reveal__shift"><div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">M</span><span class="reveal__char">-</span><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub"><span class="reveal__sub-s">모두의 집</span><span class="reveal__sub-b">모두의 집</span></span></div></div>
   </div>
-  <script src="./intro.js?v=20261214zc"></script>
+  <script src="./intro.js?v=20261214zd"></script>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="M-ZIP 모두의 집, 첫 화면으로">M-ZIP<span>모두의 집</span></a>
@@ -84,7 +84,7 @@
         <section class="folder-head" id="projectHead" aria-label="폴더 요약" hidden>
           <div class="project__sum" id="projectSum"></div>
         </section>
-        <p class="photo-note" id="photoNote" hidden>Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.</p>
+        <p class="photo-note" id="photoNote" hidden>Unsplash 사진으로 모은 색감·무드 레퍼런스예요.</p>
 
         <section id="gridWrap">
           <div class="grid" id="grid"></div>
@@ -128,8 +128,9 @@
         <section class="keep" id="keep" aria-labelledby="keepTitle">
           <p class="keep__label" id="keepTitle">담을 프로젝트</p>
           <div class="keep__projects" id="keepProjects"></div>
-          <p class="keep__label" id="keepWhyTitle">참고 포인트 <span>무엇 때문에 담았나요?</span></p>
+          <p class="keep__label" id="keepWhyTitle">참고 포인트</p>
           <div class="why" id="keepWhy" role="group" aria-labelledby="keepWhyTitle"></div>
+          <p class="why__err" id="keepWhyErr" role="alert" hidden>참고 포인트를 하나 이상 골라 주세요.</p>
           <label class="keep__label" for="keepNote">메모</label>
           <textarea class="memo" id="keepNote" rows="3" maxlength="500" placeholder="이 레퍼런스에서 참고할 점을 적어 두세요. 예) 제목 서체의 굵기 대비, 배경의 종이 질감"></textarea>
           <p class="keep__hint" id="keepHint">메모를 쓰면 레퍼런스가 내 파일집에 함께 저장돼요.</p>
@@ -142,7 +143,7 @@
           <dt id="filePaletteDt">색상</dt><dd id="filePaletteDd"><div class="palette" id="filePalette"></div></dd>
           <dt id="fileReasonDt" hidden>추천 이유</dt><dd id="fileReasonDd" hidden></dd>
         </dl>
-        <p class="pin__note" id="fileNote">이미지와 저작권은 원작자에게 있어요. M-ZIP은 이미지를 복제하지 않고 원본 플랫폼의 공개 썸네일을 그대로 보여 줘요. 작업을 활용하려면 원본 페이지에서 라이선스를 확인하세요.</p>
+        <p class="pin__note" id="fileNote">이미지와 저작권은 원작자에게 있어요. 활용하려면 원본 페이지에서 라이선스를 확인하세요.</p>
       </div>
     </article>
     <section class="pin__gallery" id="pinGallery" aria-labelledby="galleryTitle" hidden>
@@ -227,8 +228,9 @@
   <!-- 담을 곳 고르기: 저장 버튼(카드·상세)이나 독 옆에 뜨는 작은 창. 프로젝트가 있을 때만 쓴다 -->
   <div class="picker" id="picker" role="dialog" aria-labelledby="pickerTitle" hidden>
     <div class="why why--pick" id="pickerWhy">
-      <p class="picker__title">무엇을 참고하나요? <span>골라 두면 프로젝트 무드를 읽을 때 쓰여요</span></p>
+      <p class="picker__title">무엇을 참고하나요?</p>
       <div id="pickerWhyBody"></div>
+      <p class="why__err" id="pickerWhyErr" role="alert" hidden>참고 포인트를 하나 이상 골라 주세요.</p>
     </div>
     <p class="picker__title" id="pickerTitle">어디에 담을까요?</p>
     <div class="picker__list" id="pickerList"></div>
@@ -294,6 +296,11 @@
           <label class="addref__cat">분류 <select id="addCategory"></select></label>
         </div>
       </div>
+      <div class="addref__why" id="addWhyBox" hidden>
+        <p class="keep__label" id="addWhyTitle">무엇을 참고하나요?</p>
+        <div class="why" id="addWhy" role="group" aria-labelledby="addWhyTitle"></div>
+        <p class="why__err" id="addWhyErr" role="alert" hidden>참고 포인트를 하나 이상 골라 주세요.</p>
+      </div>
       <div class="panel__actions">
         <button class="btn btn--ghost btn--sm" type="button" data-close-add>취소</button>
         <button class="btn btn--save btn--sm" type="button" id="addSave" hidden>내 파일집에 저장</button>
@@ -320,11 +327,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./refs-data.js?v=20261214zc"></script>
+  <script src="./refs-data.js?v=20261214zd"></script>
   <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
   <script src="./api/refs.js"></script>
-  <script src="./app.js?v=20261214zc"></script>
+  <script src="./app.js?v=20261214zd"></script>
   <!-- 계정(Google 로그인 · 내 파일집 동기화). 불러오지 못해도 앱은 그대로 동작한다 -->
-  <script type="module" src="./auth.js?v=20261214zc"></script>
+  <script type="module" src="./auth.js?v=20261214zd"></script>
 </body>
 </html>
