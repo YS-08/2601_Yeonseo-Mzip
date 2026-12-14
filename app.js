@@ -713,10 +713,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function describeSyncError(e) {
     const c = (e && e.code) || '';
-    if (/permission-denied/.test(c)) return '보안 규칙 때문에 계정에 저장하지 못했어요. Firestore 규칙을 게시했는지 확인해 주세요. 이 기기에는 저장돼 있어요.';
-    if (/unavailable|network/.test(c) || !navigator.onLine) return '인터넷에 연결되지 않아 계정에 저장하지 못했어요. 이 기기에는 저장돼 있고, 다시 연결되면 올려요.';
-    if (/not-found|failed-precondition/.test(c)) return 'Firestore 데이터베이스를 찾지 못했어요. Firebase에서 데이터베이스를 만들었는지 확인해 주세요.';
-    return '계정에 저장하지 못했어요' + (c ? ' (' + c + ')' : '') + '. 이 기기에는 저장돼 있어요.';
+        if (/unavailable|network/.test(c) || !navigator.onLine) return '인터넷에 연결되지 않아 계정에 저장하지 못했어요. 이 기기에는 저장돼 있고, 다시 연결되면 올려요.';
+    return '계정에 저장하지 못했어요. 이 기기에는 저장돼 있어요. 계속되면 ' + CONTACT + '로 알려 주세요.';
   }
   function setSync(status, err) {
     sync.status = status;
@@ -776,10 +774,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const c = (e && e.code) || '';
     if (/popup-closed-by-user|cancelled-popup-request/.test(c)) return '';
     if (/popup-blocked/.test(c)) return '브라우저가 로그인 창(팝업)을 막았어요. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.';
-    if (/unauthorized-domain/.test(c)) return '이 주소(' + location.hostname + ')는 아직 로그인이 허용되지 않았어요. Firebase Authentication 설정의 승인된 도메인에 추가해 주세요.';
-    if (/operation-not-allowed/.test(c)) return 'Firebase에서 Google 로그인이 아직 꺼져 있어요. Authentication > 로그인 방법에서 Google을 켜 주세요.';
     if (/network-request-failed/.test(c)) return '인터넷에 연결되지 않아 로그인하지 못했어요.';
-    return '로그인하지 못했어요' + (c ? ' (' + c + ')' : '') + '.';
+    return '로그인하지 못했어요. 계속되면 ' + CONTACT + '로 알려 주세요.';
   }
   async function signIn() {
     if (!window.ZIP_AUTH) return;
@@ -1368,8 +1364,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const line = t => '<span class="sentence">' + t + '</span>';
     let msg;
     if (b.available && b.configured) msg = line('AI 검색을 쓸 수 있어요.');
-    else if (chatMode() === 'public') msg = line('AI 검색을 쓸 수 있어요.') + line('검색한 문장은 해석을 위해 <span class="nw">외부 AI(Pollinations)로</span> 보내져요.');
-    else msg = line('지금은 AI에 연결되지 않아요.') + line('그동안은 검색어와 가까운 레퍼런스를 기본 방식으로 골라 보여 드려요.');
+    else if (chatMode() === 'public') msg = line('AI 검색을 쓸 수 있어요.');
+    else msg = line('지금은 AI에 연결되지 않아요.');
     $('#settingsMode').innerHTML = msg;
   }
   function setSettingsStatus(msg, kind) {
@@ -1473,7 +1469,6 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (state.view !== 'saved' || !base.length) { box.hidden = true; return; }
     const p = activeProject();
     box.querySelector('.section-title').textContent = p ? '이 프로젝트와 비슷한 무드' : '저장한 레퍼런스와 비슷한 무드';
-    box.querySelector('.section-desc').textContent = p ? qname(p) + '에 담긴 레퍼런스의 키워드를 바탕으로 골랐어요.' : '내 파일집에 담긴 레퍼런스의 키워드를 바탕으로 골랐어요.';
     const counts = {};
     base.forEach(id => { const r = byId(id); if (r) r.tags.forEach(t => { counts[t] = (counts[t] || 0) + 1; }); });
     const picks = REFERENCES.filter(r => !inScope(r.id)).map((r, idx) => ({ r: r, s: r.tags.reduce((sum, t) => sum + (counts[t] || 0), 0), idx: idx }))
@@ -1688,7 +1683,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function projectSummary(p) {
     const refs = p.ids.map(byId).filter(Boolean);
     const head = '<p class="sum__head">' + esc(p.name || '') + ' · 방향 요약</p>' + (p.note ? '<p class="sum__memo">' + esc(p.note) + '</p>' : '');
-    if (refs.length < 2) return head + '<p class="sum__desc">레퍼런스를 2개 이상 담으면 자주 나온 분야·키워드·무드·색을 모아 보여 줘요.</p>';
+    if (refs.length < 2) return head + '<p class="sum__desc">레퍼런스를 2개 이상 담으면 요약이 보여요.</p>';
     const count = (list) => { const n = {}; list.forEach(x => { n[x] = (n[x] || 0) + 1; }); return Object.keys(n).map(k => [k, n[k]]).sort((a, b) => b[1] - a[1]); };
     const catNames = CATEGORIES.concat([PHOTO_CAT, '타이포그래피', 'UI/UX', '일러스트레이션', '브랜딩/편집', '그래픽', '캐릭터', '디지털아트', '모션']);
     const cats = count(refs.filter(r => !r.photo).map(r => r.category)).slice(0, 3);
@@ -1721,10 +1716,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       (moods.length ? '<dt>무드</dt><dd>' + moods.map(x => '<span class="sum__mood">' + esc(x[0]) + n(x) + '</span>').join('') + '</dd>' : '') +
       (keys.length ? '<dt>키워드</dt><dd class="sum__keys">' + keys.map(x => '<span>#' + esc(x[0]) + n(x) + '</span>').join('') + '</dd>' : '') +
       (sw.length ? '<dt>색</dt><dd class="sum__colors">' + sw.map(c => '<span class="sum__color" style="background:' + c.hex + '" title="' + c.hex + '"></span>').join('') + '</dd>' : '');
-    const memos = refs.filter(r => state.notes[r.id]).length;
-    const tagged = refs.filter(r => state.why[r.id]).length;
-    return head + '<p class="sum__desc">담은 레퍼런스 ' + refs.length + '개에서 자주 나온 것을 모았어요' + (memos ? ' · 메모 ' + memos + '개' : '') +
-      (tagged < refs.length ? ' · 참고 포인트를 고른 레퍼런스 ' + tagged + '개' : '') + '. 숫자는 겹친 개수예요.</p>' +
+    return head +
       (rows ? '<dl class="sum__groups">' + rows + '</dl>' : '') + moodReadHTML(p);
   }
 
@@ -1782,8 +1774,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       (a.points.length ? '<ul class="mood-read__points">' + a.points.map(x => '<li><b>' + esc(x.a) + '</b><span>' + esc(x.n) + '</span></li>').join('') + '</ul>' : '') +
       (a.keys.length ? '<p class="mood-read__keys">' + a.keys.map(k => '<span>#' + esc(k) + '</span>').join('') + '</p>' : '') +
       (a.next.length ? '<div class="mood-read__next"><span class="mood-read__label">다음에 찾아볼 레퍼런스</span>' + a.next.map(q => '<button type="button" data-next-search="' + esc(q) + '">' + esc(q) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>').join('') + '</div>' : '') +
-      '<div class="mood-read__foot">' + (stale ? '<span>담은 레퍼런스나 참고 포인트가 바뀌었어요.</span>' : '<span></span>') +
-      '<button type="button" class="linkbtn" data-mood-read="' + esc(key) + '">' + (stale ? '다시 읽기' : '다시 읽기') + '</button></div>' + err + '</div>';
+      '<div class="mood-read__foot"><span></span>' +
+      '<button type="button" class="linkbtn" data-mood-read="' + esc(key) + '">다시 읽기</button></div>' + err + '</div>';
   }
   async function readMood(key) {
     if (moodBusy !== null) return;
@@ -1823,8 +1815,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const note = $('#keepNote');
     if (document.activeElement !== note) note.value = state.notes[r.id] || '';
     $('#keepWhyErr').hidden = true;
-    $('#keepHint').textContent = isSaved(r.id) ? '' : '참고 포인트를 고르면 내 파일집에 담겨요.';
-    $('#keepHint').hidden = isSaved(r.id);
+    $('#keepHint').hidden = true;
   }
   let keepEtcOpen = false, whyTimer = 0;
   // 상세에서 참고 포인트를 고르면 바로 남긴다. 저장 전 레퍼런스면 내 파일집에 함께 저장한다
@@ -2346,7 +2337,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         result.reasons[id] = 'Behance에서 ‘' + q + '’로 찾은 작업이에요';
         added.push(it);
       });
-      result.behanceNote = added.length ? 'Behance 작업 ' + added.length + '개를 결과 끝에 더했어요' : 'Behance에서 맞는 작업을 찾지 못했어요';
+      result.behanceNote = '';
       if (added.length) { result.items = result.items.concat(added); state.reasons = result.reasons; state.keepShown = state.shown; renderGrid(); }
       else renderAiBox();
     } catch (e) { /* 검색 결과는 그대로 둔다 */ }
@@ -2375,8 +2366,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const total = Math.max(Number(data.total) || 0, galleryImages.length);
     $('#galleryCount').textContent = galleryImages.length ? (total > galleryImages.length ? galleryImages.length + ' / ' + total + '장' : galleryImages.length + '장') : '';
     if (!galleryImages.length) { note.innerHTML = '원본에서 보여 줄 수 있는 이미지가 없어요.' + origin; return; }
-    note.innerHTML = esc(r.author) + ' 작가의 ' + esc(r.platform) + ' 작업 이미지예요. 저작권은 원작자에게 있어요.' +
-      (total > galleryImages.length ? ' 나머지 ' + (total - galleryImages.length) + '장은 원본에서 볼 수 있어요.' : '') + origin;
+    note.innerHTML = (total > galleryImages.length ? '나머지 ' + (total - galleryImages.length) + '장은 원본에서 볼 수 있어요.' : '') + origin;
     list.innerHTML = galleryImages.map((g, i) => {
       const tall = g.width && g.height / g.width > 2.2;
       const ratio = g.width && !tall ? ' style="aspect-ratio:' + g.width + '/' + g.height + '"' : '';
