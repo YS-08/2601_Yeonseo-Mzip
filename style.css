@@ -707,38 +707,46 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 .addbar__form .btn { border-radius: var(--radius-pill); }
 
 /* 2) 폴더 선반 */
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; margin: 4px 0 0; }
-.drawer { position: relative; display: block; width: 100%; aspect-ratio: 6 / 5; padding: 0; border: 0; border-radius: 6px; background: #FAF9F6; box-shadow: inset 0 0 0 1px var(--file-line); color: var(--color-text); text-align: left; overflow: hidden; }
-.drawer:focus-visible { outline-offset: 3px; }
-/* 폴더 뒤판 + 탭 */
-.drawer__back { position: absolute; left: 10px; right: 10px; top: 30px; bottom: 10px; border-radius: 3px 6px 4px 4px; background: var(--file-kraft); transition: background .2s; }
-.drawer__tab { position: absolute; left: 10px; top: 12px; max-width: 58%; height: 20px; padding: 0 10px; border-radius: 6px 6px 0 0; background: var(--file-kraft); color: var(--file-kraft-ink); font-size: 11px; font-weight: 700; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .2s, color .2s; }
-/* 담긴 레퍼런스: 폴더 앞판 위로 위쪽만 보인다. 마우스를 올리면 살짝 올라온다 */
-.drawer__papers { position: absolute; left: 20px; right: 20px; top: 38px; height: 44%; }
-.drawer__paper { position: absolute; top: 0; width: 58%; aspect-ratio: 4 / 3; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); overflow: hidden; transition: transform .25s var(--ease); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 28px 24px; margin: 8px 0 0; }
+/* 폴더 하나 = 둥근 탭이 붙은 뒤판(SVG) + 위로 삐져나온 흰 카드(담긴 레퍼런스) + 반투명 유리 앞판(이름·개수·최근 담은 날)
+ * 크기는 폴더 폭에 맞춰 함께 커지고 줄어든다(cqw). 고른 폴더는 노란 폴더, 나머지는 크라프트 */
+.drawer { --folder: #DDD6C8; position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; color: #2E2E2E; text-align: left; container-type: inline-size; cursor: pointer; }
+.drawer.is-active { --folder: var(--file-tab); }
+.drawer:focus-visible { outline-offset: 6px; border-radius: 6%; }
+.drawer__back { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drawer__back path { fill: var(--folder); transition: fill .2s; }
+.drawer__papers { position: absolute; inset: 0; }
+.drawer__paper { position: absolute; top: 17%; width: 46%; aspect-ratio: 4 / 3; padding: 2.4cqw; border-radius: 4cqw; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), inset 0 0 0 1px rgba(0, 0, 0, .04); transition: transform .3s var(--ease); }
+.drawer__paper span { display: block; width: 100%; height: 100%; border-radius: 2.2cqw; overflow: hidden; background: #E9E9E9; }
 .drawer__paper img { width: 100%; height: 100%; object-fit: cover; }
-.drawer__paper:nth-child(1) { left: 0; transform: rotate(-4deg); }
-.drawer__paper:nth-child(2) { left: 21%; top: 6px; transform: rotate(2deg); }
-.drawer__paper:nth-child(3) { right: 0; top: 2px; transform: rotate(5deg); }
-.drawer:hover .drawer__paper:nth-child(1) { transform: translateY(-5px) rotate(-4deg); }
-.drawer:hover .drawer__paper:nth-child(2) { transform: translateY(-7px) rotate(2deg); }
-.drawer:hover .drawer__paper:nth-child(3) { transform: translateY(-4px) rotate(5deg); }
-/* 폴더 앞판 + 라벨 홀더 */
-.drawer__front { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 52%; display: flex; align-items: flex-end; padding: 10px; border-radius: 2px 2px 4px 4px; background: var(--file-kraft); box-shadow: 0 -1px 0 rgba(0, 0, 0, .06); transition: background .2s; }
-.drawer__label { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 7px 10px 8px; border-radius: 2px; background: #fff; box-shadow: inset 0 0 0 1px var(--file-line); }
-.drawer__label strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; text-wrap: balance; }
-.drawer__label small { color: var(--color-text-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* 고른 폴더: 노란 폴더 */
-.drawer.is-active .drawer__back, .drawer.is-active .drawer__front, .drawer.is-active .drawer__tab { background: var(--file-tab); }
-.drawer.is-active .drawer__tab { color: var(--file-tab-ink); }
-.drawer.is-active { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
-/* 빈 칸: 새 프로젝트 */
-.drawer--new { display: grid; place-items: center; background: transparent; box-shadow: none; border: 1.5px dashed var(--file-line); color: var(--file-kraft-ink); font-size: 14px; font-weight: 600; }
-.drawer--new:hover { border-color: var(--color-ink); color: var(--color-text); }
-.drawer--new span { display: inline-flex; align-items: center; gap: 6px; }
-.drawer--new svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.drawer--form { display: flex; align-items: center; justify-content: center; padding: 16px; border: 1.5px dashed var(--color-ink); background: transparent; box-shadow: none; }
-.drawer--form .newproj { flex-direction: column; align-items: stretch; width: 100%; gap: 8px; }
+.drawer__paper:nth-child(1) { left: 12%; transform: rotate(-10deg); }
+.drawer__paper:nth-child(2) { left: 27%; top: 13%; z-index: 1; transform: rotate(-2deg); }
+.drawer__paper:nth-child(3) { left: 42%; top: 16%; transform: rotate(8deg); }
+.drawer:hover .drawer__paper:nth-child(1) { transform: translateY(-3cqw) rotate(-12deg); }
+.drawer:hover .drawer__paper:nth-child(2) { transform: translateY(-4.5cqw) rotate(-2deg); }
+.drawer:hover .drawer__paper:nth-child(3) { transform: translateY(-3cqw) rotate(10deg); }
+/* 유리 앞판: 위쪽 가운데가 밝고 가장자리로 폴더 색이 비친다 */
+.drawer__front { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 66%; display: flex; flex-direction: column; padding: max(12px, 5cqw) max(12px, 5cqw) max(11px, 4.5cqw);
+  border-radius: max(10px, 5.5cqw);
+  background:
+    radial-gradient(75% 62% at 36% 34%, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .78) 38%, rgba(255, 255, 255, 0) 78%),
+    linear-gradient(172deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .22) 62%, rgba(255, 255, 255, .06) 100%),
+    color-mix(in srgb, var(--folder) 70%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .95); transition: background .2s; }
+.drawer__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-right: max(24px, 9cqw); font-size: max(15px, 6.6cqw); font-weight: 500; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+.drawer__count { margin-top: max(3px, 1.4cqw); color: #555; font-size: max(12px, 4cqw); font-variant-numeric: tabular-nums; }
+.drawer__date { margin-top: auto; color: #6A6A6A; font-size: max(10.5px, 3cqw); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.drawer__info { position: absolute; top: max(12px, 5cqw); right: max(12px, 5cqw); display: grid; place-items: center; width: max(18px, 6cqw); height: max(18px, 6cqw); border-radius: 50%; box-shadow: inset 0 0 0 1px #5A5A5A; color: #4A4A4A; font-size: max(11px, 3.6cqw); font-weight: 500; line-height: 1; font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+/* 빈 자리: 같은 폴더 모양을 점선으로 */
+.drawer--new .drawer__back path, .drawer--form .drawer__back path { fill: none; stroke: var(--file-line); stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; transition: stroke .2s; }
+.drawer--new:hover .drawer__back path { stroke: var(--color-ink); }
+.drawer--form .drawer__back path { stroke: var(--color-ink); }
+.drawer--new .drawer__ghost { position: absolute; left: 0; right: 0; bottom: 0; height: 66%; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--file-kraft-ink); font-size: 14px; font-weight: 600; }
+.drawer--new:hover .drawer__ghost { color: var(--color-text); }
+.drawer--new svg.drawer__plus { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.drawer--form { cursor: default; }
+.drawer--form .newproj { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .drawer--form .newproj input { width: 100%; }
 .drawer--form .newproj__btns { display: flex; gap: 6px; }
 .drawer--form .newproj .btn { flex: 1; }
@@ -786,9 +794,9 @@ body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-to
   .addbar__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .addbar__form { max-width: none; height: 40px; padding-left: 16px; }
   .addbar__form .btn { height: 32px; padding: 0 12px; }
-  .shelf { display: flex; gap: 10px; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
+  .shelf { display: flex; gap: 16px; overflow-x: auto; padding-top: 4px; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
   .shelf::-webkit-scrollbar { display: none; }
-  .drawer { flex: none; width: 168px; }
+  .drawer { flex: none; width: 176px; }
   body[data-view="saved"] .binder { margin-top: 28px; }
   body[data-view="saved"] .binder__body { padding: 16px 12px 4px; border-radius: 0 0 12px 12px; margin: 0 -4px; }
   body[data-view="saved"] #chips { margin-right: -16px; padding-right: 16px; }

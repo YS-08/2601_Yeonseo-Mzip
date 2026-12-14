@@ -583,12 +583,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.notes = {};
     if (o.notes && typeof o.notes === 'object') Object.keys(o.notes).slice(0, 400).forEach(id => { const t = clip(o.notes[id], 500); if (t && typeof id === 'string' && id.length < 40) state.notes[id] = t; });
     state.active = state.projects.some(x => x.id === o.active) ? o.active : '';
+    state.lastSaved = Number(o.lastSaved) || 0;
   }
   function snapshot() {
     // 링크로 추가한 작업·사진은 목록이 바뀌어도 남도록 정보까지 함께 둔다
     const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
       .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
-    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active };
+    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0 };
   }
   // 저장: 이 브라우저에 쓰고, 로그인했으면 잠시 뒤(1.2초) 계정에도 올린다
   function persist() {
@@ -626,7 +627,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       items: rItems.concat((local.items || []).filter(it => !rItems.some(x => x && x.id === it.id))),
       projects: rProj.concat((local.projects || []).filter(p => !rProj.some(x => x && x.id === p.id))),
       notes: Object.assign({}, local.notes || {}, remote.notes || {}),
-      active: remote.active || local.active || ''
+      active: remote.active || local.active || '',
+      lastSaved: Math.max(Number(remote.lastSaved) || 0, Number(local.lastSaved) || 0)
     };
   }
   function scheduleCloud() { clearTimeout(sync.timer); sync.timer = setTimeout(pushCloud, 1200); setSync('saving'); }
@@ -1488,20 +1490,27 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.category = ALL; state.mood = '';
     persist(); renderCounts(); renderChips(); renderGrid();
   }
-  /* 폴더 선반: 칸마다 폴더 하나. 탭에는 순번(전체·01·02…), 앞판 라벨 홀더에는 이름과 개수, 폴더 위로 담긴 레퍼런스 썸네일 3장까지 */
-  function drawerHTML(id, tabText, name, ids, on) {
-    const papers = ids.map(byId).filter(r => r && r.image).slice(0, 3)
-      .map(r => '<span class="drawer__paper"><img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false"></span>').join('');
+  /* 폴더 선반: 폴더 하나 = 둥근 탭이 붙은 뒤판 + 위로 삐져나온 흰 카드(담긴 레퍼런스 3장까지) + 유리 앞판(이름 · 개수 · 최근 담은 날 · ⓘ)
+   *  ⓘ에 마우스를 올리면 방향 메모(없으면 안내)가 보인다 */
+  const FOLDER_PATH = 'M0 24C0 10.7 10.7 0 24 0H138C148 0 156 4.5 162 12.5L178 34C184 42 192 46 202 46H376C389.3 46 400 56.7 400 70V376C400 389.3 389.3 400 376 400H24C10.7 400 0 389.3 0 376Z';
+  const folderBack = () => '<svg class="drawer__back" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path d="' + FOLDER_PATH + '"/></svg>';
+  const ymd = t => { const d = new Date(t); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
+  function drawerHTML(id, name, ids, on, last, info) {
+    const papers = ids.slice(0, 3).map(byId).filter(Boolean).map(r => '<span class="drawer__paper"><span>' +
+      (r.image ? '<img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">' : '') + '</span></span>').join('');
     return '<button type="button" class="drawer' + (on ? ' is-active' : '') + '" data-project="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 폴더 열기 · 레퍼런스 ' + ids.length + '개">' +
-      '<span class="drawer__back"></span><span class="drawer__tab">' + esc(tabText) + '</span><span class="drawer__papers">' + papers + '</span>' +
-      '<span class="drawer__front"><span class="drawer__label"><strong>' + esc(name) + '</strong><small>레퍼런스 ' + ids.length + '개</small></span></span></button>';
+      folderBack() + '<span class="drawer__papers">' + papers + '</span>' +
+      '<span class="drawer__front"><span class="drawer__info" title="' + esc(info) + '" aria-hidden="true">i</span>' +
+      '<strong class="drawer__name">' + esc(name) + '</strong><span class="drawer__count">레퍼런스 ' + ids.length + '개</span>' +
+      '<span class="drawer__date">' + (ids.length && last ? '최근 담음 ' + ymd(last) : '아직 비어 있어요') + '</span></span></button>';
   }
   function renderProjects() {
     const list = $('#projectList');
-    list.innerHTML = drawerHTML('', '전체', '모든 저장', state.saved, !state.active) +
-      state.projects.map((p, i) => drawerHTML(p.id, String(i + 1).padStart(2, '0'), p.name, p.ids, p.id === state.active)).join('') +
-      (newProjectAt === 'list' ? '<div class="drawer drawer--form">' + newProjectForm('list') + '</div>'
-        : '<button type="button" class="drawer drawer--new" data-new-project="list"><span>' + PLUS_SVG + '새 프로젝트</span></button>');
+    const lastAll = Math.max(state.lastSaved || 0, ...state.projects.map(x => x.used || 0));
+    list.innerHTML = drawerHTML('', '모든 저장', state.saved, !state.active, lastAll, '저장한 레퍼런스 전체') +
+      state.projects.map(p => drawerHTML(p.id, p.name, p.ids, p.id === state.active, p.used, p.note ? '방향 메모: ' + p.note : '방향 메모가 아직 없어요')).join('') +
+      (newProjectAt === 'list' ? '<div class="drawer drawer--form">' + folderBack() + newProjectForm('list') + '</div>'
+        : '<button type="button" class="drawer drawer--new" data-new-project="list">' + folderBack() + '<span class="drawer__ghost">' + PLUS_SVG.replace('<svg', '<svg class="drawer__plus"') + '새 프로젝트</span></button>');
     // 바인더 안쪽 라벨 홀더: 프로젝트면 이름 바꾸기·삭제·방향 메모·방향 요약, 모든 저장이면 이름과 개수만
     const p = activeProject();
     const name = $('#projectName');
@@ -1636,7 +1645,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const p = opts && opts.project, was = isSaved(id);
     if (p && p.ids.indexOf(id) !== -1) { toast('이미 ' + qname(p) + '에 있어요'); return; }
     if (!p && was) { toast('이미 내 파일집에 있어요'); return; }
-    if (!was) state.saved.unshift(id);
+    if (!was) { state.saved.unshift(id); state.lastSaved = Date.now(); }
     if (p) { p.ids.unshift(id); p.used = Date.now(); }
     afterSaveChange(id);
     if (!(opts && opts.quiet)) toast(p ? qname(p) + '에 담았어요' : '내 파일집에 저장했어요', 'success');
@@ -1654,7 +1663,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!p) return;
     const has = p.ids.indexOf(id) !== -1;
     if (on === has) return;
-    if (on) { if (!isSaved(id)) { state.saved.unshift(id); trackPhotoUse(byId(id)); } p.ids.unshift(id); p.used = Date.now(); }
+    if (on) { if (!isSaved(id)) { state.saved.unshift(id); state.lastSaved = Date.now(); trackPhotoUse(byId(id)); } p.ids.unshift(id); p.used = Date.now(); }
     else p.ids = p.ids.filter(x => x !== id);
     afterSaveChange(id);
     toast(on ? qname(p) + '에 담았어요' : qname(p) + '에서 뺐어요', on ? 'success' : '');
