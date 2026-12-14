@@ -577,19 +577,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function loadProjects(o, ids) {
     const keep = new Set(ids);
     state.projects = (Array.isArray(o.projects) ? o.projects : []).filter(x => x && /^p[\w]{2,20}$/.test(x.id || '')).slice(0, 50).map(x => ({
-      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0,
+      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0, color: colorById(x.color) ? x.color : '',
       ids: (Array.isArray(x.ids) ? x.ids : []).filter((id, i, a) => keep.has(id) && a.indexOf(id) === i)
     }));
     state.notes = {};
     if (o.notes && typeof o.notes === 'object') Object.keys(o.notes).slice(0, 400).forEach(id => { const t = clip(o.notes[id], 500); if (t && typeof id === 'string' && id.length < 40) state.notes[id] = t; });
     state.active = state.projects.some(x => x.id === o.active) ? o.active : '';
     state.lastSaved = Number(o.lastSaved) || 0;
+    state.allColor = colorById(o.allColor) ? o.allColor : '';
   }
   function snapshot() {
     // 링크로 추가한 작업·사진은 목록이 바뀌어도 남도록 정보까지 함께 둔다
     const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
       .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
-    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0 };
+    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0, allColor: state.allColor || '' };
   }
   // 저장: 이 브라우저에 쓰고, 로그인했으면 잠시 뒤(1.2초) 계정에도 올린다
   function persist() {
@@ -628,7 +629,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       projects: rProj.concat((local.projects || []).filter(p => !rProj.some(x => x && x.id === p.id))),
       notes: Object.assign({}, local.notes || {}, remote.notes || {}),
       active: remote.active || local.active || '',
-      lastSaved: Math.max(Number(remote.lastSaved) || 0, Number(local.lastSaved) || 0)
+      lastSaved: Math.max(Number(remote.lastSaved) || 0, Number(local.lastSaved) || 0),
+      allColor: remote.allColor || local.allColor || ''
     };
   }
   function scheduleCloud() { clearTimeout(sync.timer); sync.timer = setTimeout(pushCloud, 1200); setSync('saving'); }
@@ -1490,53 +1492,104 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.category = ALL; state.mood = '';
     persist(); renderCounts(); renderChips(); renderGrid();
   }
-  /* 폴더 선반: 폴더 하나 = 둥근 탭이 붙은 뒤판 + 위로 삐져나온 흰 카드(담긴 레퍼런스 3장까지) + 유리 앞판(이름 · 개수 · 최근 담은 날 · ⓘ)
-   *  ⓘ에 마우스를 올리면 방향 메모(없으면 안내)가 보인다 */
+  /* 폴더 색 — 폴더마다 고를 수 있다(연필 버튼 → 폴더 편집). 정하지 않으면 모든 저장은 노랑, 프로젝트는 만든 순서대로 돌아가며 */
+  const FOLDER_COLORS = [
+    { id: 'yellow', hex: '#F2CD3C', name: '노랑' }, { id: 'coral', hex: '#F2967A', name: '코랄' }, { id: 'sky', hex: '#9CCBEA', name: '하늘' },
+    { id: 'mint', hex: '#9ED6BC', name: '민트' }, { id: 'lavender', hex: '#C2B3EC', name: '라벤더' }, { id: 'kraft', hex: '#DDD6C8', name: '크라프트' },
+    { id: 'gray', hex: '#CFCFCF', name: '회색' }
+  ];
+  const colorById = id => FOLDER_COLORS.filter(c => c.id === id)[0] || null;
+  function folderColor(p) {
+    if (!p) return (colorById(state.allColor) || FOLDER_COLORS[0]).hex;
+    const set = colorById(p.color);
+    if (set) return set.hex;
+    const i = state.projects.indexOf(p);
+    return FOLDER_COLORS[1 + ((i < 0 ? 0 : i) % (FOLDER_COLORS.length - 1))].hex;
+  }
+
+  /* 폴더 선반: 폴더 하나 = 둥근 탭이 붙은 뒤판 + 위로 삐져나온 흰 카드(담긴 레퍼런스 3장까지) + 유리 앞판(이름 · 개수 · 최근 담은 날)
+   *  폴더를 누르면 아래 바인더가 그 폴더로 열리고, 앞판 오른쪽 위 연필 버튼은 폴더 편집(색 · 이름 · 방향 메모)을 연다 */
   const FOLDER_PATH = 'M0 24C0 10.7 10.7 0 24 0H138C148 0 156 4.5 162 12.5L178 34C184 42 192 46 202 46H376C389.3 46 400 56.7 400 70V376C400 389.3 389.3 400 376 400H24C10.7 400 0 389.3 0 376Z';
+  const PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>';
   const folderBack = () => '<svg class="drawer__back" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path d="' + FOLDER_PATH + '"/></svg>';
   const ymd = t => { const d = new Date(t); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
-  function drawerHTML(id, name, ids, on, last, info) {
+  function drawerHTML(id, name, ids, on, last, color) {
     const papers = ids.slice(0, 3).map(byId).filter(Boolean).map(r => '<span class="drawer__paper"><span>' +
       (r.image ? '<img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">' : '') + '</span></span>').join('');
-    return '<button type="button" class="drawer' + (on ? ' is-active' : '') + '" data-project="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 폴더 열기 · 레퍼런스 ' + ids.length + '개">' +
+    return '<div class="drawer' + (on ? ' is-active' : '') + '" style="--folder:' + color + '">' +
+      '<button type="button" class="drawer__open" data-project="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 폴더 열기 · 레퍼런스 ' + ids.length + '개">' +
       folderBack() + '<span class="drawer__papers">' + papers + '</span>' +
-      '<span class="drawer__front"><span class="drawer__info" title="' + esc(info) + '" aria-hidden="true">i</span>' +
-      '<strong class="drawer__name">' + esc(name) + '</strong><span class="drawer__count">레퍼런스 ' + ids.length + '개</span>' +
-      '<span class="drawer__date">' + (ids.length && last ? '최근 담음 ' + ymd(last) : '아직 비어 있어요') + '</span></span></button>';
+      '<span class="drawer__front"><strong class="drawer__name">' + esc(name) + '</strong><span class="drawer__count">레퍼런스 ' + ids.length + '개</span>' +
+      '<span class="drawer__date">' + (ids.length && last ? '최근 담음 ' + ymd(last) : '아직 비어 있어요') + '</span></span></button>' +
+      '<button type="button" class="drawer__edit" data-edit-project="' + esc(id) + '" aria-label="' + esc(name) + ' 폴더 편집" title="폴더 편집">' + PENCIL_SVG + '</button></div>';
   }
   function renderProjects() {
     const list = $('#projectList');
     const lastAll = Math.max(state.lastSaved || 0, ...state.projects.map(x => x.used || 0));
-    list.innerHTML = drawerHTML('', '모든 저장', state.saved, !state.active, lastAll, '저장한 레퍼런스 전체') +
-      state.projects.map(p => drawerHTML(p.id, p.name, p.ids, p.id === state.active, p.used, p.note ? '방향 메모: ' + p.note : '방향 메모가 아직 없어요')).join('') +
+    list.innerHTML = drawerHTML('', '모든 저장', state.saved, !state.active, lastAll, folderColor(null)) +
+      state.projects.map(p => drawerHTML(p.id, p.name, p.ids, p.id === state.active, p.used, folderColor(p))).join('') +
       (newProjectAt === 'list' ? '<div class="drawer drawer--form">' + folderBack() + newProjectForm('list') + '</div>'
         : '<button type="button" class="drawer drawer--new" data-new-project="list">' + folderBack() + '<span class="drawer__ghost">' + PLUS_SVG.replace('<svg', '<svg class="drawer__plus"') + '새 프로젝트</span></button>');
-    // 바인더 안쪽 라벨 홀더: 프로젝트면 이름 바꾸기·삭제·방향 메모·방향 요약, 모든 저장이면 이름과 개수만
+    // 바인더: 탭·윗선을 고른 폴더 색으로, 안쪽 맨 위에는 요약만
     const p = activeProject();
-    const name = $('#projectName');
+    $('#binder').style.setProperty('--file-tab', folderColor(p));
     $('#projectHead').hidden = false;
-    name.readOnly = !p;
-    name.setAttribute('aria-label', p ? '프로젝트 이름 (눌러서 바꾸기)' : '모든 저장');
-    $('#projectKicker').textContent = p ? '프로젝트' : '전체';
-    if (document.activeElement !== name) name.value = p ? p.name : '모든 저장';
-    $('#projectCount').textContent = '레퍼런스 ' + (p ? p.ids.length : state.saved.length) + '개';
-    $('#projectDelete').hidden = !p;
-    $('#projectExtra').hidden = !p;
-    if (!p) return;
-    const note = $('#projectNote');
-    if (document.activeElement !== note) note.value = p.note || '';
-    resetDelete();
-    $('#projectSum').innerHTML = projectSummary(p);
+    $('#projectSum').innerHTML = projectSummary(p || { name: '모든 저장', note: '', ids: state.saved });
   }
-  let delTimer = 0;
+
+  /* ---------- 폴더 편집 (연필 버튼) ---------- */
+  let editId = null, editFocus = null, delTimer = 0;
   function resetDelete() {
     clearTimeout(delTimer);
-    const b = $('#projectDelete');
+    const b = $('#folderDelete');
     b.classList.remove('is-confirm');
     b.textContent = '프로젝트 삭제';
   }
+  function openFolderEdit(id) {
+    const p = id ? projectById(id) : null;
+    if (id && !p) return;
+    editId = id || '';
+    editFocus = document.activeElement;
+    const cur = p ? folderColor(p) : folderColor(null);
+    $('#folderEditTitle').textContent = p ? '폴더 편집' : '‘모든 저장’ 폴더 색';
+    $('#folderColors').innerHTML = FOLDER_COLORS.map(c => '<label class="swatch-pick" style="--c:' + c.hex + '"><input type="radio" name="folderColor" value="' + c.id + '"' + (c.hex === cur ? ' checked' : '') + '><span aria-hidden="true"></span><em>' + c.name + '</em></label>').join('');
+    $('#folderProjectFields').hidden = !p;
+    $('#folderDelete').hidden = !p;
+    $('#folderName').required = !!p;
+    $('#folderName').value = p ? p.name : '';
+    $('#folderNote').value = p ? p.note || '' : '';
+    resetDelete();
+    $('#folderEdit').hidden = false;
+    lockScroll();
+    (p ? $('#folderName') : $('#folderColors input:checked') || $('#folderColors input')).focus();
+  }
+  function closeFolderEdit() {
+    if ($('#folderEdit').hidden) return false;
+    $('#folderEdit').hidden = true;
+    resetDelete();
+    lockScroll();
+    if (editFocus && editFocus.isConnected && editFocus.focus) editFocus.focus();
+    editId = null;
+    return true;
+  }
+  function saveFolderEdit(e) {
+    e.preventDefault();
+    const pick = $('#folderColors input:checked'), color = pick ? pick.value : '';
+    if (editId) {
+      const p = projectById(editId);
+      if (!p) { closeFolderEdit(); return; }
+      const v = clip($('#folderName').value, 30);
+      if (v) p.name = v;
+      p.note = clip($('#folderNote').value, 300);
+      if (color) p.color = color;
+    } else if (color) state.allColor = color;
+    persist(); renderCounts();
+    if (state.view === 'saved') renderGrid();
+    closeFolderEdit();
+    toast('폴더를 고쳤어요', 'success');
+  }
   function deleteProject() {
-    const p = activeProject(), b = $('#projectDelete');
+    const p = editId ? projectById(editId) : null, b = $('#folderDelete');
     if (!p) return;
     if (!b.classList.contains('is-confirm')) {      // 한 번 더 눌러야 지운다 (담긴 레퍼런스는 모든 저장에 남는다)
       b.classList.add('is-confirm');
@@ -1546,7 +1599,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       return;
     }
     state.projects = state.projects.filter(x => x !== p);
-    state.active = '';
+    if (state.active === p.id) state.active = '';
+    closeFolderEdit();
     persist(); renderCounts(); renderGrid();
     toast(qname(p) + ' 프로젝트를 지웠어요 · 레퍼런스는 모든 저장에 남아 있어요');
   }
@@ -1556,7 +1610,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
    *  색은 사진의 대표 색과 서버가 읽어 둔 작업 대표 색이 있을 때만 보인다. */
   function projectSummary(p) {
     const refs = p.ids.map(byId).filter(Boolean);
-    const head = '<p class="sum__head">방향 요약</p>';
+    const head = '<p class="sum__head">' + esc(p.name || '') + ' · 방향 요약</p>' + (p.note ? '<p class="sum__memo">' + esc(p.note) + '</p>' : '');
     if (refs.length < 2) return head + '<p class="sum__desc">레퍼런스를 2개 이상 담으면 자주 나온 분야·키워드·무드·색을 모아 보여 줘요.</p>';
     const count = (list) => { const n = {}; list.forEach(x => { n[x] = (n[x] || 0) + 1; }); return Object.keys(n).map(k => [k, n[k]]).sort((a, b) => b[1] - a[1]); };
     const catNames = CATEGORIES.concat([PHOTO_CAT, '타이포그래피', 'UI/UX', '일러스트레이션', '브랜딩/편집', '그래픽', '캐릭터', '디지털아트', '모션']);
@@ -1940,7 +1994,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       if (target && target.focus) target.focus({ preventScroll: true });
     }
   }
-  function lockScroll() { document.body.style.overflow = (!$('#settings').hidden || !$('#viewer').hidden || !$('#addDialog').hidden || !$('#account').hidden) ? 'hidden' : ''; }
+  function lockScroll() { document.body.style.overflow = (!$('#settings').hidden || !$('#viewer').hidden || !$('#addDialog').hidden || !$('#account').hidden || !$('#folderEdit').hidden) ? 'hidden' : ''; }
 
   /* ---------- AI 설정 ---------- */
   let settingsFocus = null;
@@ -2465,6 +2519,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const closeNewProject = () => { const w = newProjectAt; newProjectAt = ''; if (w === 'keep') renderKeep(); else renderProjects(); };
     $('#projectList').addEventListener('click', e => {
       if (e.target.closest('[data-newproj-cancel]')) { closeNewProject(); return; }
+      const ed = e.target.closest('[data-edit-project]');
+      if (ed) { openFolderEdit(ed.getAttribute('data-edit-project')); return; }
       const t = e.target.closest('[data-project]');
       if (t) { newProjectAt = ''; setActiveProject(t.getAttribute('data-project')); return; }
       if (e.target.closest('[data-new-project]')) openNewProject('list');
@@ -2490,22 +2546,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         if (e.key === 'Escape' && e.target.closest('[data-newproj]')) { e.preventDefault(); e.stopPropagation(); closeNewProject(); }
       });
     });
-    $('#projectName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } if (e.key === 'Escape') { e.stopPropagation(); const pr = activeProject(); if (pr) e.target.value = pr.name; e.target.blur(); } });
-    $('#projectName').addEventListener('change', e => {
-      const pr = activeProject();
-      if (!pr) return;
-      const v = clip(e.target.value, 30);
-      if (v) { pr.name = v; persist(); renderCounts(); }
-      renderProjects();
-    });
-    let projectNoteTimer = 0;
-    $('#projectNote').addEventListener('input', e => {
-      const pr = activeProject();
-      if (!pr) return;
-      clearTimeout(projectNoteTimer);
-      projectNoteTimer = setTimeout(() => { pr.note = clip(e.target.value, 300); persist(); }, 400);
-    });
-    $('#projectDelete').addEventListener('click', deleteProject);
+    // 폴더 편집
+    $('#folderForm').addEventListener('submit', saveFolderEdit);
+    $('#folderEdit').addEventListener('click', e => { if (e.target.closest('[data-close-folder]')) closeFolderEdit(); });
+    $('#folderDelete').addEventListener('click', deleteProject);
     $('#keepNote').addEventListener('input', e => {
       if (!state.openId) return;
       pendingNote = { id: state.openId, text: e.target.value };
@@ -2594,7 +2638,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     document.addEventListener('keydown', e => {
       if (!$('#viewer').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepViewer(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (e.key !== 'Escape') return;
-      if (closePicker() || skipLoading() || closeViewer() || closeAdd() || closeSettings() || closeAccount()) return;
+      if (closePicker() || skipLoading() || closeViewer() || closeAdd() || closeSettings() || closeAccount() || closeFolderEdit()) return;
       if (state.openId && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) closeFile();
     });
   }
