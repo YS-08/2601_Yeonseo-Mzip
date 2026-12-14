@@ -45,7 +45,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }   /* 대화상자가 열려 스크롤을 잠가도 화면 폭이 바뀌지 않게 */
 body {
   margin: 0;
   background: var(--color-bg);
@@ -742,7 +742,14 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 .drawer__count { margin-top: max(3px, 1.4cqw); color: #555; font-size: max(12px, 4cqw); font-variant-numeric: tabular-nums; }
 .drawer__date { margin-top: auto; color: #6A6A6A; font-size: max(10.5px, 3cqw); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* 고른 폴더: 앞판 둘레에 검은 선 (폴더마다 색이 달라서 색으로 고른 것을 나타내지 않는다) */
-.drawer.is-active .drawer__front { box-shadow: inset 0 0 0 2px var(--color-ink), inset 0 3px 0 rgba(255, 255, 255, .6); }
+.drawer__front { transform-origin: 50% 100%; transition: transform .35s var(--ease), background .2s; }
+.drawer__edit { transition: background .15s, transform .35s var(--ease); }
+/* 고른 폴더 = 열린 폴더: 앞판이 앞으로 살짝 젖혀지고, 안의 카드가 위로 펼쳐진다 */
+.drawer.is-active .drawer__front { transform: perspective(560px) rotateX(-17deg); }
+.drawer.is-active .drawer__edit { transform: translateY(4px); }
+.drawer.is-active .drawer__paper:nth-child(1) { transform: translate(-4cqw, -9cqw) rotate(-17deg); }
+.drawer.is-active .drawer__paper:nth-child(2) { transform: translateY(-12cqw) rotate(-2deg); }
+.drawer.is-active .drawer__paper:nth-child(3) { transform: translate(4cqw, -8cqw) rotate(15deg); }
 /* 빈 자리: 같은 폴더 모양을 점선으로 */
 .drawer--new .drawer__back path, .drawer--form .drawer__back path { fill: none; stroke: var(--file-line); stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; transition: stroke .2s; }
 .drawer--new:hover .drawer__back path { stroke: var(--color-ink); }
@@ -759,16 +766,21 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 
 /* 3) 바인더 */
 body[data-view="saved"] .binder { display: block; margin: 40px 0 0; }
-body[data-view="saved"] .binder__body { display: block; padding: 24px 24px 8px; border-radius: 0 12px 12px 12px; background: var(--file-paper); border-top: 4px solid var(--file-tab); }
+body[data-view="saved"] .binder__body { display: block; padding: 24px 24px 8px; border-radius: 0 14px 14px 14px; background: var(--file-tab); transition: background .2s; }
 /* 분류 = 바인더 위쪽 인덱스 탭 (고른 탭은 노란 탭, 속지와 이어진다) */
 body[data-view="saved"] .toolbar { position: static; display: block; padding: 0; background: none; }
-body[data-view="saved"] #chips { flex-wrap: nowrap; align-items: flex-end; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+body[data-view="saved"] #chips { flex-wrap: nowrap; align-items: flex-end; gap: 0; overflow-x: auto; scrollbar-width: none; padding-right: 16px; }
 body[data-view="saved"] #chips::-webkit-scrollbar { display: none; }
-body[data-view="saved"] #chips .chip { flex: none; height: 34px; padding: 0 16px; border-radius: 8px 8px 0 0; background: var(--file-kraft); color: var(--file-kraft-ink); box-shadow: none; font-weight: 600; transition: height .15s, background .15s; }
-body[data-view="saved"] #chips .chip:hover { background: #D9D3C6; color: var(--color-text); }
-body[data-view="saved"] #chips .chip.is-active { height: 40px; background: var(--file-tab); color: var(--file-tab-ink); font-weight: 700; }
-body[data-view="saved"] .chips__sep { height: 18px; margin: 0 6px 8px; background: var(--file-line); }
-body[data-view="saved"] #moods { padding: 14px 24px 0; background: var(--file-paper); margin-bottom: -4px; }
+/* 인덱스 탭: 왼쪽 위가 둥글고 오른쪽이 비스듬히 내려가는 파일 탭. 번호(01…)와 분류 이름. 탭마다 고른 폴더 색에서 이어지는 색,
+ * 고른 탭은 조금 더 높고 속지(본문)가 같은 색으로 이어진다 */
+body[data-view="saved"] #chips .chip { --tc: var(--file-kraft); position: relative; z-index: 0; flex: none; gap: 6px; height: 32px; margin-right: 14px; padding: 0 6px 0 12px; border-radius: 9px 0 0 0; background: var(--tc); color: #2B2B2B; box-shadow: none; font-size: 12px; font-weight: 600; transition: height .15s; }
+body[data-view="saved"] #chips .chip::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; right: -12px; width: 26px; border-radius: 0 8px 0 0; background: var(--tc); transform: skewX(26deg); transform-origin: 0 100%; }
+body[data-view="saved"] #chips .chip:hover { height: 35px; }
+body[data-view="saved"] #chips .chip.is-active { z-index: 1; height: 38px; font-weight: 700; }
+.chip__no { display: none; }
+body[data-view="saved"] .chip__no { display: inline; font-size: 10px; font-weight: 600; opacity: .62; font-variant-numeric: tabular-nums; }
+body[data-view="saved"] .chips__sep { display: none; }
+body[data-view="saved"] #moods { padding: 14px 24px 0; background: var(--file-tab); margin-bottom: -4px; }
 /* 바인더 안쪽 맨 위: 라벨 홀더 + (프로젝트면) 방향 메모 · 방향 요약 */
 body[data-view="saved"] .folder-head { display: block; margin: 0 0 24px; }
 body[data-view="saved"] .folder-head[hidden] { display: none; }
@@ -806,7 +818,7 @@ body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-to
   body[data-view="saved"] .binder { margin-top: 28px; }
   body[data-view="saved"] .binder__body { padding: 16px 12px 4px; border-radius: 0 0 12px 12px; margin: 0 -4px; }
   body[data-view="saved"] #chips { margin-right: -16px; padding-right: 16px; }
-  body[data-view="saved"] #chips .chip { padding: 0 12px; }
+  body[data-view="saved"] #chips .chip { padding: 0 4px 0 10px; margin-right: 12px; }
   .label-holder { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
   .label-holder__name { flex-basis: 100%; order: 2; font-size: 18px; }
   .label-holder__count { order: 1; margin-right: auto; }
@@ -817,13 +829,23 @@ body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-to
 
 /* 바인더 안쪽 요약 카드 (방향 메모가 있으면 맨 위에 인용처럼) */
 body[data-view="saved"] .folder-head .project__sum { padding: 18px 20px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--file-line); }
-.sum__memo { margin: 8px 0 0; padding-left: 12px; border-left: 3px solid var(--file-tab); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+.sum__memo { margin: 8px 0 0; padding-left: 12px; border-left: 3px solid var(--folder-ink, #2B2B2B); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
 .sum__memo + .sum__desc { margin-top: 10px; }
 
 /* ---------- 폴더 편집 대화상자 ---------- */
 .panel--folder { width: min(440px, 100%); }
 .fe__colors { margin: 0; padding: 0; border: 0; }
 .fe__colors legend { padding: 0; margin: 8px 0 8px; }
+/* 폴더 색: 밝기는 고정하고 색상·채도만 고른다 (OKLCH). 왼쪽에 작은 폴더 미리보기 */
+.fe__color { display: flex; align-items: center; gap: 20px; }
+.fe__preview { flex: none; width: 76px; height: 76px; }
+.fe__preview path { fill: var(--pc); transition: fill .1s; }
+.fe__sliders { flex: 1; min-width: 0; display: grid; gap: 14px; }
+.fe__slider { display: grid; gap: 6px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.fe__slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; margin: 0; border-radius: var(--radius-pill); background: var(--track); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); cursor: pointer; }
+.fe__slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--color-ink), 0 1px 3px rgba(0, 0, 0, .2); }
+.fe__slider input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px var(--color-ink), 0 1px 3px rgba(0, 0, 0, .2); }
+.fe__slider input:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; }
 .swatches-pick { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch-pick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
 .swatch-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }

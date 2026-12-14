@@ -577,20 +577,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function loadProjects(o, ids) {
     const keep = new Set(ids);
     state.projects = (Array.isArray(o.projects) ? o.projects : []).filter(x => x && /^p[\w]{2,20}$/.test(x.id || '')).slice(0, 50).map(x => ({
-      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0, color: colorById(x.color) ? x.color : '',
+      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0, color: cleanColor(x.color),
       ids: (Array.isArray(x.ids) ? x.ids : []).filter((id, i, a) => keep.has(id) && a.indexOf(id) === i)
     }));
     state.notes = {};
     if (o.notes && typeof o.notes === 'object') Object.keys(o.notes).slice(0, 400).forEach(id => { const t = clip(o.notes[id], 500); if (t && typeof id === 'string' && id.length < 40) state.notes[id] = t; });
     state.active = state.projects.some(x => x.id === o.active) ? o.active : '';
     state.lastSaved = Number(o.lastSaved) || 0;
-    state.allColor = colorById(o.allColor) ? o.allColor : '';
+    state.allColor = cleanColor(o.allColor);
   }
   function snapshot() {
     // 링크로 추가한 작업·사진은 목록이 바뀌어도 남도록 정보까지 함께 둔다
     const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
       .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
-    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0, allColor: state.allColor || '' };
+    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0, allColor: state.allColor || null };
   }
   // 저장: 이 브라우저에 쓰고, 로그인했으면 잠시 뒤(1.2초) 계정에도 올린다
   function persist() {
@@ -630,7 +630,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       notes: Object.assign({}, local.notes || {}, remote.notes || {}),
       active: remote.active || local.active || '',
       lastSaved: Math.max(Number(remote.lastSaved) || 0, Number(local.lastSaved) || 0),
-      allColor: remote.allColor || local.allColor || ''
+      allColor: remote.allColor || local.allColor || null
     };
   }
   function scheduleCloud() { clearTimeout(sync.timer); sync.timer = setTimeout(pushCloud, 1200); setSync('saving'); }
@@ -1492,19 +1492,38 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.category = ALL; state.mood = '';
     persist(); renderCounts(); renderChips(); renderGrid();
   }
-  /* 폴더 색 — 폴더마다 고를 수 있다(연필 버튼 → 폴더 편집). 정하지 않으면 모든 저장은 노랑, 프로젝트는 만든 순서대로 돌아가며 */
-  const FOLDER_COLORS = [
-    { id: 'yellow', hex: '#F2CD3C', name: '노랑' }, { id: 'coral', hex: '#F2967A', name: '코랄' }, { id: 'sky', hex: '#9CCBEA', name: '하늘' },
-    { id: 'mint', hex: '#9ED6BC', name: '민트' }, { id: 'lavender', hex: '#C2B3EC', name: '라벤더' }, { id: 'kraft', hex: '#DDD6C8', name: '크라프트' },
-    { id: 'gray', hex: '#CFCFCF', name: '회색' }
-  ];
-  const colorById = id => FOLDER_COLORS.filter(c => c.id === id)[0] || null;
-  function folderColor(p) {
-    if (!p) return (colorById(state.allColor) || FOLDER_COLORS[0]).hex;
-    const set = colorById(p.color);
-    if (set) return set.hex;
+  /* 폴더 색 — 밝기는 고정하고(OKLCH L), 색상(h 0–359)과 채도(s 0–100)를 사용자가 정한다. 밝기가 같아서 어떤 색이든 글자가 잘 읽힌다.
+   *  정하지 않으면 모든 저장은 노랑, 프로젝트는 만든 순서대로 색상이 돌아간다. (예전에 고른 색 이름도 알아듣는다) */
+  const FOLDER_L = 0.86, MAX_C = 0.16;
+  const LEGACY_COLORS = { yellow: { h: 95, s: 80 }, coral: { h: 38, s: 62 }, sky: { h: 235, s: 42 }, mint: { h: 165, s: 45 }, lavender: { h: 295, s: 42 }, kraft: { h: 80, s: 12 }, gray: { h: 0, s: 0 } };
+  function cleanColor(c) {
+    if (typeof c === 'string' && LEGACY_COLORS[c]) return Object.assign({}, LEGACY_COLORS[c]);
+    if (c && typeof c === 'object' && isFinite(c.h) && isFinite(c.s)) return { h: Math.round(((Number(c.h) % 360) + 360) % 360), s: Math.max(0, Math.min(100, Math.round(Number(c.s)))) };
+    return null;
+  }
+  const oklch = (c, dl) => 'oklch(' + (FOLDER_L + (dl || 0)).toFixed(3) + ' ' + (c.s / 100 * MAX_C).toFixed(3) + ' ' + (((c.h % 360) + 360) % 360).toFixed(1) + ')';
+  function folderColorObj(p) {
+    if (!p) return cleanColor(state.allColor) || { h: 95, s: 80 };
+    const set = cleanColor(p.color);
+    if (set) return set;
     const i = state.projects.indexOf(p);
-    return FOLDER_COLORS[1 + ((i < 0 ? 0 : i) % (FOLDER_COLORS.length - 1))].hex;
+    return { h: (30 + (i < 0 ? 0 : i) * 57) % 360, s: 55 };
+  }
+  const folderColor = p => oklch(folderColorObj(p));
+
+  /* 바인더 인덱스 탭: 번호(01…)를 붙이고, 고른 폴더 색에서 색상을 조금씩 돌려 탭마다 다른 색을 준다(밝기는 같게).
+   *  채도가 거의 없는 폴더는 대신 밝기를 조금씩 낮춘다. 속지는 고른 탭과 같은 색 */
+  function decorateTabs() {
+    const base = folderColorObj(activeProject());
+    const tabs = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
+    let bodyColor = oklch(base);
+    tabs.forEach((t, i) => {
+      if (!t.querySelector('.chip__no')) t.insertAdjacentHTML('afterbegin', '<span class="chip__no">' + String(i + 1).padStart(2, '0') + '</span>');
+      const c = base.s < 8 ? oklch(base, -i * 0.014) : oklch({ h: base.h + i * 17, s: base.s });
+      t.style.setProperty('--tc', c);
+      if (t.classList.contains('is-active')) bodyColor = c;
+    });
+    $('#binder').style.setProperty('--file-tab', bodyColor);
   }
 
   /* 폴더 선반: 폴더 하나 = 둥근 탭이 붙은 뒤판 + 위로 삐져나온 흰 카드(담긴 레퍼런스 3장까지) + 유리 앞판(이름 · 개수 · 최근 담은 날)
@@ -1530,9 +1549,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       state.projects.map(p => drawerHTML(p.id, p.name, p.ids, p.id === state.active, p.used, folderColor(p))).join('') +
       (newProjectAt === 'list' ? '<div class="drawer drawer--form">' + folderBack() + newProjectForm('list') + '</div>'
         : '<button type="button" class="drawer drawer--new" data-new-project="list">' + folderBack() + '<span class="drawer__ghost">' + PLUS_SVG.replace('<svg', '<svg class="drawer__plus"') + '새 프로젝트</span></button>');
-    // 바인더: 탭·윗선을 고른 폴더 색으로, 안쪽 맨 위에는 요약만
+    // 바인더: 탭·속지를 고른 폴더 색에서, 안쪽 맨 위에는 요약만
     const p = activeProject();
-    $('#binder').style.setProperty('--file-tab', folderColor(p));
+    decorateTabs();
     $('#projectHead').hidden = false;
     $('#projectSum').innerHTML = projectSummary(p || { name: '모든 저장', note: '', ids: state.saved });
   }
@@ -1550,9 +1569,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (id && !p) return;
     editId = id || '';
     editFocus = document.activeElement;
-    const cur = p ? folderColor(p) : folderColor(null);
+    const cur = folderColorObj(p);
     $('#folderEditTitle').textContent = p ? '폴더 편집' : '‘모든 저장’ 폴더 색';
-    $('#folderColors').innerHTML = FOLDER_COLORS.map(c => '<label class="swatch-pick" style="--c:' + c.hex + '"><input type="radio" name="folderColor" value="' + c.id + '"' + (c.hex === cur ? ' checked' : '') + '><span aria-hidden="true"></span><em>' + c.name + '</em></label>').join('');
+    $('#folderHue').value = cur.h;
+    $('#folderSat').value = cur.s;
+    paintColorPick();
     $('#folderProjectFields').hidden = !p;
     $('#folderDelete').hidden = !p;
     $('#folderName').required = !!p;
@@ -1561,7 +1582,17 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     resetDelete();
     $('#folderEdit').hidden = false;
     lockScroll();
-    (p ? $('#folderName') : $('#folderColors input:checked') || $('#folderColors input')).focus();
+    (p ? $('#folderName') : $('#folderHue')).focus();
+  }
+  // 슬라이더를 움직이면 미리보기 폴더와 두 슬라이더의 색 띠가 함께 바뀐다
+  function paintColorPick() {
+    const c = { h: Number($('#folderHue').value), s: Number($('#folderSat').value) };
+    $('#folderPreview').style.setProperty('--pc', oklch(c));
+    const stops = []; for (let h = 0; h <= 360; h += 30) stops.push(oklch({ h: h, s: Math.max(c.s, 45) }));
+    $('#folderHue').style.setProperty('--track', 'linear-gradient(90deg, ' + stops.join(', ') + ')');
+    $('#folderSat').style.setProperty('--track', 'linear-gradient(90deg, ' + oklch({ h: c.h, s: 0 }) + ', ' + oklch({ h: c.h, s: 100 }) + ')');
+    $('#folderHue').setAttribute('aria-valuetext', '색상 ' + c.h + '도');
+    $('#folderSat').setAttribute('aria-valuetext', '채도 ' + c.s + '%');
   }
   function closeFolderEdit() {
     if ($('#folderEdit').hidden) return false;
@@ -1574,15 +1605,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function saveFolderEdit(e) {
     e.preventDefault();
-    const pick = $('#folderColors input:checked'), color = pick ? pick.value : '';
+    const color = { h: Number($('#folderHue').value), s: Number($('#folderSat').value) };
     if (editId) {
       const p = projectById(editId);
       if (!p) { closeFolderEdit(); return; }
       const v = clip($('#folderName').value, 30);
       if (v) p.name = v;
       p.note = clip($('#folderNote').value, 300);
-      if (color) p.color = color;
-    } else if (color) state.allColor = color;
+      p.color = color;
+    } else state.allColor = color;
     persist(); renderCounts();
     if (state.view === 'saved') renderGrid();
     closeFolderEdit();
@@ -2548,6 +2579,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     });
     // 폴더 편집
     $('#folderForm').addEventListener('submit', saveFolderEdit);
+    ['#folderHue', '#folderSat'].forEach(sel => $(sel).addEventListener('input', paintColorPick));
     $('#folderEdit').addEventListener('click', e => { if (e.target.closest('[data-close-folder]')) closeFolderEdit(); });
     $('#folderDelete').addEventListener('click', deleteProject);
     $('#keepNote').addEventListener('input', e => {
