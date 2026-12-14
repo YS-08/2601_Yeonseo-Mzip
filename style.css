@@ -448,11 +448,13 @@ body.is-dragging .dock small { display: inline; }
 
 /* ---------- Behance 공식 임베드 ----------
  * Behance가 주는 미리보기(대표 이미지·제목·작가)를 그대로 띄운다. 카드에서는 눌러도 카드 링크(상세)로 가도록 임베드 클릭을 막는다 */
-.card__embed { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; background: var(--color-surface); }
+.fit-embed { position: absolute; left: 0; top: 50%; width: 404px; height: 316px; border: 0; background: var(--color-surface); transform-origin: 0 0; transform: scale(var(--s, 1)) translateY(-50%); }
+.card__embed { pointer-events: none; }
+.embed-box { position: relative; display: block; overflow: hidden; }
 .pin__embed { display: block; width: 100%; aspect-ratio: 404 / 316; border: 0; border-radius: var(--radius); background: var(--color-surface); }
 .gallery--embed { column-width: auto; column-count: 1; }
 .gallery__embed { display: block; width: 100%; max-width: 808px; aspect-ratio: 404 / 316; border: 0; border-radius: var(--radius); background: var(--color-surface); }
-.addref__embed { display: block; width: 100%; height: 100%; border: 0; }
+.addref__thumb { position: relative; }
 @media (max-width: 720px) { .gallery--embed { column-count: 1; } }
 
 /* ---------- 처음 들어올 때 로고 인트로 (intro.js) ----------
@@ -784,7 +786,7 @@ body[data-view="saved"] #chips .chip.is-active { z-index: 1; height: 38px; font-
 .chip__no { display: none; }
 body[data-view="saved"] .chip__no { display: inline; font-size: 10px; font-weight: 600; opacity: .62; font-variant-numeric: tabular-nums; }
 body[data-view="saved"] .chips__sep { display: none; }
-body[data-view="saved"] #moods { padding: 14px 24px 0; background: #fff; box-shadow: inset 2px 0 0 var(--file-tab), inset -2px 0 0 var(--file-tab); margin-bottom: -4px; }
+body[data-view="saved"] #moods { margin: 0 0 16px; }
 /* 바인더 안쪽 맨 위: 라벨 홀더 + (프로젝트면) 방향 메모 · 방향 요약 */
 body[data-view="saved"] .folder-head { display: block; margin: 0 0 24px; }
 body[data-view="saved"] .folder-head[hidden] { display: none; }

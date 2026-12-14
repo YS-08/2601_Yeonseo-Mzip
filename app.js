@@ -1852,6 +1852,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* ---------- 화면 전환 / 검색 / 카테고리 ---------- */
   function setView(view) {
     state.view = view;
+    // 무드 칩 줄: 내 파일집에서는 바인더 속지 안쪽 맨 위로(탭과 속지 사이에 끼지 않게), 탐색에서는 분류 칩 줄 안으로
+    const moods = $('#moods');
+    if (view === 'saved') $('.binder__body').insertBefore(moods, $('.binder__body').firstChild);
+    else $('.toolbar').insertBefore(moods, $('#resultCount'));
     if (view === 'saved') { clearNew(); renderCounts(); }
     document.body.setAttribute('data-view', view);
     document.querySelectorAll('.tab').forEach(t => {
@@ -2110,9 +2114,29 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
    *  서버에 검색 키(BRAVE_API_KEY)가 있으면 Behance 작업 주소를 찾아 결과 끝에 더한다. */
   const beNum = r => (r && /^be-\d{1,12}$/.test(r.id) ? r.id.slice(3) : '');
   const behanceSearchUrl = q => 'https://www.behance.net/search/projects?search=' + encodeURIComponent(q);
+  /* Behance 미리보기는 원래 404×316 크기로 만들어져 있다. 그 크기 그대로 띄운 뒤 담는 칸의 폭에 맞춰 통째로 줄여(스크롤 없음)
+   *  다른 카드·상세 이미지와 같은 모양으로 보이게 한다. 카드·링크 추가 미리보기는 칸 자체에, 상세·작업 이미지는 같은 비율의 상자에 담는다 */
+  const EMBED_W = 404;
   function embedHTML(r, cls, idAttr) {
-    return '<iframe' + (idAttr ? ' id="' + idAttr + '"' : '') + ' class="' + cls + '" src="https://www.behance.net/embed/project/' + beNum(r) + '?ilo0=1" title="' +
-      esc(r.title) + ' — Behance 작업 미리보기" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    const boxed = cls === 'pin__embed' || cls === 'gallery__embed';
+    const frame = '<iframe class="fit-embed' + (boxed ? '' : ' ' + cls) + '" src="https://www.behance.net/embed/project/' + beNum(r) + '?ilo0=1" title="' +
+      esc(r.title) + ' — Behance 작업 미리보기" loading="lazy" scrolling="no" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    if (boxed) return '<span class="embed-box ' + cls + '"' + (idAttr ? ' id="' + idAttr + '"' : '') + '>' + frame + '</span>';
+    return frame;
+  }
+  function fitEmbed(box) {
+    const f = box && box.querySelector(':scope > iframe.fit-embed');
+    if (f && box.clientWidth) f.style.setProperty('--s', (box.clientWidth / EMBED_W).toFixed(4));
+  }
+  function watchEmbeds() {
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => fitEmbed(e.target))) : null;
+    const hook = f => { fitEmbed(f.parentElement); if (ro) ro.observe(f.parentElement); };
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches('iframe.fit-embed')) hook(n);
+      n.querySelectorAll('iframe.fit-embed').forEach(hook);
+    }))).observe(document.body, { childList: true, subtree: true });
+    document.querySelectorAll('iframe.fit-embed').forEach(hook);
   }
   function cleanBehanceQueries(list, q) {
     const out = (Array.isArray(list) ? list : []).map(x => clip(String(x), 40)).filter(Boolean);
@@ -2702,6 +2726,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   watchHero();
   watchGlide();
   watchAuth();
+  watchEmbeds();
   updateDock();
   detectBackend();
 })();
