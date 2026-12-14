@@ -1775,7 +1775,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (moodBusy === key) return '<div class="mood-read" aria-live="polite"><p class="mood-read__head">AI가 이 폴더의 무드를 읽고 있어요<span class="dots"><i></i><i></i><i></i></span></p></div>';
     const err = moodErr[key] ? '<p class="mood-read__err">' + esc(moodErr[key]) + '</p>' : '';
     if (!a) return '<div class="mood-read mood-read--cta"><p class="mood-read__hint">담은 레퍼런스와 참고 포인트로 이 폴더의 무드와 방향을 정리해 드려요.</p>' +
-      '<button type="button" class="btn btn--ai btn--sm" data-mood-read="' + esc(key) + '">AI로 무드 읽기</button>' + err + '</div>';
+      '<button type="button" class="btn btn--sm" data-mood-read="' + esc(key) + '">AI로 무드 읽기</button>' + err + '</div>';
     const stale = a.sig !== analysisInput(f).sig;
     return '<div class="mood-read"><p class="mood-read__head">AI가 읽은 무드' + (a.at ? ' <span>· ' + ymd(a.at) + '</span>' : '') + '</p>' +
       '<p class="mood-read__mood">' + esc(a.mood) + '</p>' +

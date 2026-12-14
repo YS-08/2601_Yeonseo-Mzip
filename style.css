@@ -188,7 +188,7 @@ a.btn { text-decoration: none; }
 .card__credit a { color: inherit; text-decoration: none; }
 .card__credit a:hover { color: var(--color-text); text-decoration: underline; text-underline-offset: 2px; }
 .card__mood { flex: none; margin-right: 4px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-size: 11px; line-height: 18px; }
-.card__save { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-bg); color: var(--color-text); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .15s, background .15s; }
+.card__save { position: absolute; top: 10px; right: 10px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .15s, background .15s; }
 .card__save:hover { background: var(--color-surface); }
 .card:hover .card__save, .card:focus-within .card__save, .card__save.is-saved { opacity: 1; }
 .card__save.is-saved { background: var(--color-ink); color: var(--color-on-ink); }
@@ -408,7 +408,7 @@ body.is-dragging .dock small { display: inline; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
-  .card__img { border-radius: 6px; }
+  .card__img { border-radius: var(--radius); }
   .card__cap { padding-top: 8px; }
   .card__title { font-size: 13px; }
   .card__meta { font-size: 11px; }
@@ -576,7 +576,7 @@ body[data-view="saved"] .projects { display: block; }
 .keep__projects .ptab.is-active svg { fill: currentColor; }
 .keep__hint { margin: 6px 0 0; color: var(--color-text-muted); font-size: 12px; }
 /* 카드: 내 파일집에서 레퍼런스 메모 두 줄 */
-.card__memo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: 12px; line-height: 1.5; white-space: normal; }
+.card__memo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-size: 12px; line-height: 1.5; white-space: normal; }
 /* 내 파일집에서는 카드 버튼이 '빼기'라서 흰 버튼으로, 마우스를 올렸을 때만 보인다 (터치 화면은 늘 보임) */
 body[data-view="saved"] .card__save.is-saved { background: var(--color-bg); color: var(--color-text); opacity: 0; }
 body[data-view="saved"] .card__save.is-saved:hover { background: var(--color-surface); }
@@ -773,14 +773,14 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 /* 3) 바인더 */
 body[data-view="saved"] .binder { display: block; margin: 40px 0 0; }
 /* 속지: 흰 면 + 고른 탭 색의 2px 테두리 (색은 선에만 — 내용이 잘 읽히게) */
-body[data-view="saved"] .binder__body { display: block; padding: 24px 24px 8px; border-radius: 0 14px 14px 14px; background: #fff; box-shadow: inset 0 0 0 2px var(--file-tab); transition: box-shadow .2s; }
+body[data-view="saved"] .binder__body { display: block; padding: 24px 24px 8px; border-radius: 0 var(--radius-lg) var(--radius-lg) var(--radius-lg); background: #fff; box-shadow: inset 0 0 0 2px var(--file-tab); transition: box-shadow .2s; }
 /* 분류 = 바인더 위쪽 인덱스 탭 (고른 탭은 노란 탭, 속지와 이어진다) */
 body[data-view="saved"] .toolbar { position: static; display: block; padding: 0; background: none; }
 body[data-view="saved"] #chips { flex-wrap: nowrap; align-items: flex-end; gap: 0; overflow-x: auto; scrollbar-width: none; padding-right: 16px; }
 body[data-view="saved"] #chips::-webkit-scrollbar { display: none; }
 /* 인덱스 탭: 왼쪽 위가 둥글고 오른쪽이 비스듬히 내려가는 파일 탭. 번호(01…)와 분류 이름. 탭마다 고른 폴더 색에서 이어지는 색,
  * 고른 탭은 조금 더 높고 속지(본문)가 같은 색으로 이어진다 */
-body[data-view="saved"] #chips .chip { --tc: var(--file-kraft); position: relative; z-index: 0; flex: none; gap: 6px; height: 32px; margin-right: 22px; padding: 0 2px 0 12px; border-radius: 9px 0 0 0; background: var(--tc); color: #2B2B2B; box-shadow: none; font-size: 12px; font-weight: 600; transition: height .15s; }
+body[data-view="saved"] #chips .chip { --tc: var(--file-kraft); position: relative; z-index: 0; flex: none; gap: 6px; height: 32px; margin-right: 22px; padding: 0 2px 0 12px; border-radius: var(--radius) 0 0 0; background: var(--tc); color: #2B2B2B; box-shadow: none; font-size: 12px; font-weight: 600; transition: height .15s; }
 /* 탭 오른쪽 끝: 둥근 모서리에서 부드러운 곡선으로 바닥까지 내려간다 (폴더 탭과 같은 곡선) */
 body[data-view="saved"] #chips .chip::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; right: -21px; width: 22px; background: var(--tc);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 32' preserveAspectRatio='none'%3E%3Cpath d='M0 0H3C7.5 0 9.6 2.2 11 6.2L16.4 24.6C17.9 29.4 19.4 32 22 32H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
@@ -794,15 +794,15 @@ body[data-view="saved"] #moods { margin: 0 0 16px; }
 /* 바인더 안쪽 맨 위: 라벨 홀더 + (프로젝트면) 방향 메모 · 방향 요약 */
 body[data-view="saved"] .folder-head { display: block; margin: 0 0 24px; }
 body[data-view="saved"] .folder-head[hidden] { display: none; }
-.label-holder { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px var(--file-line); }
-.label-holder__kicker { flex: none; padding: 2px 8px; border-radius: 3px; background: var(--file-kraft); color: var(--file-kraft-ink); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
-.label-holder__name { flex: 1; min-width: 0; height: 36px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; text-overflow: ellipsis; transition: background .15s, box-shadow .15s; }
+.label-holder { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: var(--radius-sm); background: #fff; box-shadow: inset 0 0 0 1px var(--file-line); }
+.label-holder__kicker { flex: none; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--file-kraft); color: var(--file-kraft-ink); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.label-holder__name { flex: 1; min-width: 0; height: 36px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; text-overflow: ellipsis; transition: background .15s, box-shadow .15s; }
 .label-holder__name:not([readonly]):hover { background: var(--file-paper); }
 .label-holder__name:not([readonly]):focus { outline: none; background: #fff; box-shadow: inset 0 0 0 1px var(--color-ink); }
 .label-holder__name[readonly] { cursor: default; }
 .label-holder__name[readonly]:focus { outline: none; }
 .label-holder__count { flex: none; color: var(--color-text-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.label-holder__del { flex: none; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.label-holder__del { flex: none; height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
 .label-holder__del:hover { background: var(--file-paper); color: var(--color-text); }
 .label-holder__del.is-confirm { background: #fff; color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
 .folder-head__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; margin: 16px 0 0; }
@@ -811,7 +811,7 @@ body[data-view="saved"] .folder-head[hidden] { display: none; }
 .folder-head .project__sum { margin: 0; padding: 0; border-top: 0; }
 .folder-head .memo { min-height: 96px; }
 /* 속지 위의 빈 상태·카드 */
-body[data-view="saved"] .empty { background: var(--file-paper); box-shadow: none; margin-bottom: 24px; }
+body[data-view="saved"] .empty { background: #fff; box-shadow: inset 0 0 0 1px var(--color-line); margin-bottom: 24px; }
 body[data-view="saved"] .grid { padding-bottom: 24px; }
 body[data-view="saved"] .photo-note { margin: 0 0 12px; }
 body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-top: 0; }
@@ -826,7 +826,7 @@ body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-to
   .shelf::-webkit-scrollbar { display: none; }
   .drawer { flex: none; width: 176px; }
   body[data-view="saved"] .binder { margin-top: 28px; }
-  body[data-view="saved"] .binder__body { padding: 16px 12px 4px; border-radius: 0 0 12px 12px; margin: 0 -4px; }
+  body[data-view="saved"] .binder__body { padding: 16px 12px 4px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); margin: 0 -4px; }
   body[data-view="saved"] #chips { margin-right: -16px; padding-right: 16px; }
   body[data-view="saved"] #chips .chip { padding: 0 2px 0 10px; margin-right: 21px; }
   .label-holder { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
@@ -838,7 +838,7 @@ body[data-view="saved"] .recommend { margin-top: 48px; border-top: 0; padding-to
 }
 
 /* 바인더 안쪽 요약 카드 (방향 메모가 있으면 맨 위에 인용처럼) */
-body[data-view="saved"] .folder-head .project__sum { padding: 18px 20px; border-radius: 8px; background: var(--file-paper); }
+body[data-view="saved"] .folder-head .project__sum { padding: 20px 22px; border-radius: var(--radius-lg); background: #fff; box-shadow: inset 0 0 0 1px var(--color-line); }
 .sum__memo { margin: 8px 0 0; padding-left: 12px; border-left: 3px solid var(--file-tab); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
 .sum__memo + .sum__desc { margin-top: 10px; }
 
@@ -868,7 +868,7 @@ body[data-view="saved"] .folder-head .project__sum { padding: 18px 20px; border-
 .fe__input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--color-ink); }
 #folderProjectFields .project__label { margin-top: 20px; }
 .fe__actions { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
-.fe__del { margin-right: auto; height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.fe__del { margin-right: auto; height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
 .fe__del:hover { background: var(--color-surface); color: var(--color-error); }
 .fe__del.is-confirm { color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
 .fe__del[hidden] + .btn { margin-left: auto; }
@@ -883,12 +883,12 @@ body[data-view="saved"] .dock { display: none; }
  * 분야(브랜딩·포스터…)는 ink 알약, 참고 포인트는 네모난 '꼬리표' 모양으로 구분한다.
  * 고르기 칩: 흰 바탕 + 1px 점선 → 고르면 ink 실선 + ✓ 대신 굵은 글자. 기타는 직접 적는 칸이 열린다 */
 .why__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.why-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 0; border-radius: 6px; background: var(--color-bg); color: var(--color-text-muted); box-shadow: inset 0 0 0 1px var(--color-line-strong); font-size: 13px; font-weight: 600; transition: box-shadow .15s, color .15s, background .15s; }
+.why-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 0; border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-muted); box-shadow: inset 0 0 0 1px var(--color-line-strong); font-size: 13px; font-weight: 600; transition: box-shadow .15s, color .15s, background .15s; }
 .why-chip:hover { color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-ink); }
 .why-chip.is-on { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; }
 .why-chip--etc { box-shadow: inset 0 0 0 1px var(--color-line-strong); border: 0; background-image: none; }
 .why-chip--etc.is-on { background: var(--color-bg); color: var(--color-text); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
-.why__etc { display: block; width: 100%; height: 36px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 13px; }
+.why__etc { display: block; width: 100%; height: 36px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 13px; }
 .why__etc:focus { outline: none; box-shadow: inset 0 0 0 1px var(--color-ink); }
 .why__etc[hidden] { display: none; }
 /* 담을 곳 고르기 창: 맨 위에 참고 포인트 */
@@ -898,7 +898,7 @@ body[data-view="saved"] .dock { display: none; }
 .picker { width: 300px; }
 /* 바인더 카드: 고른 참고 포인트 꼬리표 */
 .card__why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.card__why i { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text); font-size: 11px; font-style: normal; font-weight: 600; }
+.card__why i { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--radius-sm); background: #fff; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text); font-size: 11px; font-style: normal; font-weight: 600; }
 .card__why i.is-etc { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-line-strong); border-style: dashed; color: var(--color-text-muted); }
 /* 요약: 참고 포인트 막대 */
 .sum__groups dd.sum__why { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -907,24 +907,26 @@ body[data-view="saved"] .dock { display: none; }
 .why-bar i { position: relative; display: block; height: 8px; border-radius: 4px; background: rgba(17, 17, 17, .07); overflow: hidden; }
 .why-bar s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--color-ink); text-decoration: none; }
 .why-bar em { color: var(--color-text-muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
-.why-etc { display: inline-flex !important; align-self: flex-start; height: 24px !important; padding: 0 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text-muted); font-size: 12px; }
+.why-etc { display: inline-flex !important; align-self: flex-start; height: 24px !important; padding: 0 8px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text-muted); font-size: 12px; }
 /* AI로 무드 읽기: AI가 만든 것이라 코발트(AI 색) */
-.mood-read { margin: 18px 0 0; padding: 16px 18px; border-radius: var(--radius); background: var(--color-ai-tint); }
+/* 바인더 안에서는 고른 폴더 색을 아주 연하게 섞은 면 (요약 카드·탭과 같은 색 계열). 반대 색조(코발트)는 쓰지 않는다 */
+.mood-read { margin: 20px 0 0; padding: 18px 20px; border-radius: var(--radius); background: color-mix(in oklab, var(--file-tab, var(--color-surface)) 18%, #fff); }
 .mood-read--cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .mood-read__hint { flex: 1 1 260px; margin: 0; color: var(--color-text-muted); font-size: 13px; text-wrap: pretty; }
-.mood-read__head { margin: 0 0 6px; color: var(--color-ai); font-size: 13px; font-weight: 700; }
+.mood-read__head { margin: 0 0 6px; color: var(--color-text); font-size: 13px; font-weight: 700; }
 .mood-read__head span { color: var(--color-text-muted); font-weight: 500; }
 .mood-read__mood { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; text-wrap: pretty; }
 .mood-read__points { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .mood-read__points li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; font-size: 13px; line-height: 1.55; }
 .mood-read__points b { font-weight: 700; }
 .mood-read__keys { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; font-size: 13px; font-weight: 500; }
-.mood-read__next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(47, 91, 234, .16); }
+.mood-read__next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(17, 17, 17, .08); }
 .mood-read__label { width: 100%; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
 .mood-read__next button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: #fff; color: var(--color-text); font-size: 13px; font-weight: 500; transition: box-shadow .15s; }
-.mood-read__next button:hover { box-shadow: inset 0 0 0 1px var(--color-ai); }
-.mood-read__next svg { width: 14px; height: 14px; fill: none; stroke: var(--color-ai); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mood-read__next button:hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.mood-read__next svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mood-read__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--color-warning); font-size: 12px; }
+.mood-read__foot .linkbtn { flex: none; white-space: nowrap; }
 .mood-read__err { width: 100%; margin: 8px 0 0; color: var(--color-error); font-size: 12px; }
 @media (max-width: 720px) {
   .why-bar { grid-template-columns: 56px minmax(40px, 1fr) auto; }
