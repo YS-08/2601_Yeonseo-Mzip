@@ -521,7 +521,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const state = {
     view: 'explore', query: '', category: ALL, mood: '', saved: [], openId: null, lastFocus: null,
     aiResult: null, aiLoading: false, reasons: {},
-    projects: [], notes: {}, active: '',   // 내 파일집 프로젝트 · 레퍼런스 메모 · 지금 담는 프로젝트
+    projects: [], notes: {}, why: {}, active: '',   // 내 파일집 프로젝트 · 레퍼런스 메모 · 지금 담는 프로젝트
     gridScroll: 0, navDepth: 0, baseTitle: document.title,
     backend: { available: false, configured: false, model: '', refs: false, thumbs: false, photos: false }
   };
@@ -577,20 +577,23 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function loadProjects(o, ids) {
     const keep = new Set(ids);
     state.projects = (Array.isArray(o.projects) ? o.projects : []).filter(x => x && /^p[\w]{2,20}$/.test(x.id || '')).slice(0, 50).map(x => ({
-      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0, color: cleanColor(x.color),
+      id: x.id, name: clip(x.name, 30) || '이름 없는 프로젝트', note: clip(x.note, 300), used: Number(x.used) || 0, color: cleanColor(x.color), analysis: cleanAnalysis(x.analysis),
       ids: (Array.isArray(x.ids) ? x.ids : []).filter((id, i, a) => keep.has(id) && a.indexOf(id) === i)
     }));
     state.notes = {};
     if (o.notes && typeof o.notes === 'object') Object.keys(o.notes).slice(0, 400).forEach(id => { const t = clip(o.notes[id], 500); if (t && typeof id === 'string' && id.length < 40) state.notes[id] = t; });
     state.active = state.projects.some(x => x.id === o.active) ? o.active : '';
     state.lastSaved = Number(o.lastSaved) || 0;
+    state.why = {};
+    if (o.why && typeof o.why === 'object') Object.keys(o.why).slice(0, 400).forEach(id => { const w = cleanWhy(o.why[id]); if (w && typeof id === 'string' && id.length < 40) state.why[id] = w; });
+    state.allAnalysis = cleanAnalysis(o.allAnalysis);
     state.allColor = cleanColor(o.allColor);
   }
   function snapshot() {
     // 링크로 추가한 작업·사진은 목록이 바뀌어도 남도록 정보까지 함께 둔다
     const items = state.saved.map(id => registry[id] || (REF_MAP[id] && REF_MAP[id].photo ? REF_MAP[id] : null)).filter(Boolean)
       .map(it => { const c = Object.assign({}, it); if (c.ai) delete c.image; return c; });
-    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0, allColor: state.allColor || null };
+    return { ids: state.saved.slice(), items: items, projects: state.projects, notes: state.notes, active: state.active, lastSaved: state.lastSaved || 0, allColor: state.allColor || null, why: state.why, allAnalysis: state.allAnalysis || null };
   }
   // 저장: 이 브라우저에 쓰고, 로그인했으면 잠시 뒤(1.2초) 계정에도 올린다
   function persist() {
@@ -628,6 +631,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       items: rItems.concat((local.items || []).filter(it => !rItems.some(x => x && x.id === it.id))),
       projects: rProj.concat((local.projects || []).filter(p => !rProj.some(x => x && x.id === p.id))),
       notes: Object.assign({}, local.notes || {}, remote.notes || {}),
+      why: Object.assign({}, local.why || {}, remote.why || {}),
+      allAnalysis: remote.allAnalysis || local.allAnalysis || null,
       active: remote.active || local.active || '',
       lastSaved: Math.max(Number(remote.lastSaved) || 0, Number(local.lastSaved) || 0),
       allColor: remote.allColor || local.allColor || null
@@ -1159,7 +1164,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     return { on: on, label: on ? '저장됨' : '저장', aria: r.title + (on ? ' 담을 곳 바꾸기' : ' 내 파일집에 저장') };
   }
   // 레퍼런스 메모는 내 파일집 바인더 안의 카드에만 보인다 (탐색·추천·상세의 비슷한 작업 목록에는 보이지 않는다)
-  const memoHTML = (r, opts) => (opts && opts.memo && state.view === 'saved' && state.notes[r.id] ? '<span class="card__memo">' + esc(state.notes[r.id]) + '</span>' : '');
+  const memoHTML = (r, opts) => {
+    if (!(opts && opts.memo && state.view === 'saved')) return '';
+    const w = state.why[r.id];
+    return (w ? '<span class="card__why">' + whyTagsHTML(w) + '</span>' : '') + (state.notes[r.id] ? '<span class="card__memo">' + esc(state.notes[r.id]) + '</span>' : '');
+  };
   const refHref = id => '#' + ROUTE_PREFIX + encodeURIComponent(id);
 
   const saveBtnHTML = r => {
@@ -1649,6 +1658,35 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     toast(qname(p) + ' 프로젝트를 지웠어요 · 레퍼런스는 모든 저장에 남아 있어요');
   }
 
+  /* ---------- 참고 포인트 ----------
+   *  레퍼런스를 '무엇 때문에' 담았는지. 분야(브랜딩·포스터…)와는 따로 둔다.
+   *  서체 · 색 · 레이아웃 · 구성 · 톤 중에서 고르고, 그 밖의 것은 '기타'에 직접 적는다(40자).
+   *  담을 곳 고르기 창과 상세의 담기 칸에서 고르고, 요약에서 프로젝트별로 모아 보여 준 뒤 AI가 무드를 읽을 때 근거로 쓴다 */
+  const WHY = [['type', '서체'], ['color', '색'], ['layout', '레이아웃'], ['comp', '구성'], ['tone', '톤']];
+  const WHY_IDS = WHY.map(w => w[0]);
+  const whyName = id => (WHY.filter(w => w[0] === id)[0] || [, ''])[1];
+  function cleanWhy(w) {
+    if (!w || typeof w !== 'object') return null;
+    const t = (Array.isArray(w.t) ? w.t : []).filter((x, i, a) => WHY_IDS.indexOf(x) !== -1 && a.indexOf(x) === i);
+    const e = clip(w.e, 40);
+    return t.length || e ? { t: t, e: e } : null;
+  }
+  const getWhy = id => { const w = state.why[id]; return { t: w ? w.t.slice() : [], e: w ? w.e : '' }; };
+  function setWhy(id, w) {
+    const c = cleanWhy(w);
+    if (c) state.why[id] = c; else delete state.why[id];
+  }
+  // 고르기 줄: 다섯 가지 + '기타'(누르면 입력칸). 담을 곳 고르기 창과 상세에서 같은 모양
+  function whyChipsHTML(w, open) {
+    const showEtc = open || !!w.e;
+    return '<div class="why__chips">' + WHY.map(x => {
+      const on = w.t.indexOf(x[0]) !== -1;
+      return '<button type="button" class="why-chip' + (on ? ' is-on' : '') + '" data-why="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>';
+    }).join('') + '<button type="button" class="why-chip why-chip--etc' + (showEtc ? ' is-on' : '') + '" data-why-etc aria-expanded="' + showEtc + '">기타</button></div>' +
+      '<input class="why__etc" type="text" maxlength="40" placeholder="직접 적기 · 예) 사진을 크게 자르는 방식" aria-label="기타 참고 포인트" value="' + esc(w.e) + '"' + (showEtc ? '' : ' hidden') + '>';
+  }
+  const whyTagsHTML = w => w.t.map(t => '<i>' + whyName(t) + '</i>').join('') + (w.e ? '<i class="is-etc">' + esc(w.e) + '</i>' : '');
+
   /* 방향 요약 — 프로젝트에 담은 레퍼런스에서 자주 나온 분야·키워드·무드·색을 모은다.
    *  무드는 제목·태그에 무드 말이 있는 작업과 사진의 무드만 센다(분류로 짐작한 무드는 넣지 않는다).
    *  색은 사진의 대표 색과 서버가 읽어 둔 작업 대표 색이 있을 때만 보인다. */
@@ -1676,14 +1714,104 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     });
     const sw = colors.sort((a, b) => b.w - a.w).slice(0, 6);
     const n = x => x[1] > 1 ? '<span class="sum__n">' + x[1] + '</span>' : '';
+    // 참고 포인트: 고른 레퍼런스 수만큼 막대로 (전체 레퍼런스 대비), 기타는 적은 말 그대로
+    const whyN = {}, etc = [];
+    refs.forEach(r => { const w = state.why[r.id]; if (!w) return; w.t.forEach(t => { whyN[t] = (whyN[t] || 0) + 1; }); if (w.e) etc.push(w.e); });
+    const whyRow = WHY.filter(x => whyN[x[0]]).sort((a, b) => whyN[b[0]] - whyN[a[0]]).map(x =>
+      '<span class="why-bar"><b>' + x[1] + '</b><i><s style="width:' + Math.round(whyN[x[0]] / refs.length * 100) + '%"></s></i><em>' + whyN[x[0]] + '</em></span>').join('') +
+      etc.filter((x, i, a) => a.indexOf(x) === i).slice(0, 4).map(x => '<span class="why-etc">' + esc(x) + '</span>').join('');
     const rows =
+      (whyRow ? '<dt>참고</dt><dd class="sum__why">' + whyRow + '</dd>' : '') +
       (cats.length ? '<dt>분야</dt><dd>' + cats.map(x => '<span class="sum__cat">' + esc(x[0]) + n(x) + '</span>').join('') + '</dd>' : '') +
       (moods.length ? '<dt>무드</dt><dd>' + moods.map(x => '<span class="sum__mood">' + esc(x[0]) + n(x) + '</span>').join('') + '</dd>' : '') +
       (keys.length ? '<dt>키워드</dt><dd class="sum__keys">' + keys.map(x => '<span>#' + esc(x[0]) + n(x) + '</span>').join('') + '</dd>' : '') +
       (sw.length ? '<dt>색</dt><dd class="sum__colors">' + sw.map(c => '<span class="sum__color" style="background:' + c.hex + '" title="' + c.hex + '"></span>').join('') + '</dd>' : '');
     const memos = refs.filter(r => state.notes[r.id]).length;
-    return head + '<p class="sum__desc">담은 레퍼런스 ' + refs.length + '개에서 자주 나온 것을 모았어요' + (memos ? ' · 메모 ' + memos + '개' : '') + '. 숫자는 겹친 개수예요.</p>' +
-      (rows ? '<dl class="sum__groups">' + rows + '</dl>' : '');
+    const tagged = refs.filter(r => state.why[r.id]).length;
+    return head + '<p class="sum__desc">담은 레퍼런스 ' + refs.length + '개에서 자주 나온 것을 모았어요' + (memos ? ' · 메모 ' + memos + '개' : '') +
+      (tagged < refs.length ? ' · 참고 포인트를 고른 레퍼런스 ' + tagged + '개' : '') + '. 숫자는 겹친 개수예요.</p>' +
+      (rows ? '<dl class="sum__groups">' + rows + '</dl>' : '') + moodReadHTML(p);
+  }
+
+  /* ---------- AI로 무드 읽기 ----------
+   *  이미지 모델 없이, 폴더에 담은 레퍼런스의 제목·분야·태그와 사용자가 고른 참고 포인트·기타·메모, 방향 메모를 텍스트 AI에 보내
+   *  폴더의 무드 한두 문장, 요소별(서체·색·레이아웃·구성·톤·기타) 방향, 무드 키워드, 다음에 찾아볼 검색 문장을 받는다.
+   *  무료 AI는 45초에 한 번이라 누를 때만 부르고, 결과는 폴더에 남긴다. 담긴 것이 바뀌면 '다시 읽기'를 권한다 */
+  const MOOD_PROMPT = [
+    '너는 학생의 디자인 프로젝트를 돕는 아트 디렉터다. 학생이 한 폴더에 모은 레퍼런스 목록을 보고 이 폴더가 지향하는 무드와 디자인 방향을 정리한다.',
+    '각 레퍼런스에는 제목·분야·태그와, 학생이 그 레퍼런스에서 참고하려는 점(참고: 서체·색·레이아웃·구성·톤, 기타: 직접 적은 말, 메모)이 있다.',
+    '이미지는 볼 수 없으니 주어진 글만 근거로 쓰고, 근거 없는 색 이름이나 서체 이름을 지어내지 않는다. 학생이 많이 고른 참고 포인트에 무게를 둔다.',
+    'JSON 객체 하나만 한국어로 출력한다.',
+    '{',
+    '  "mood": "이 폴더의 전체 무드와 방향을 한두 문장(90자 이내)으로",',
+    '  "points": [{"aspect": "서체|색|레이아웃|구성|톤|기타 중 하나", "note": "이 프로젝트에서 그 요소를 어떻게 가져가면 좋을지 (70자 이내)"}],',
+    '  "keywords": ["무드 키워드 최대 5개"],',
+    '  "next": ["다음에 찾아볼 레퍼런스 검색 문장 최대 3개 (25자 이내)"]',
+    '}',
+    'points는 근거가 있는 요소만 2~5개. 학생이 고른 참고 포인트가 있으면 그 요소를 먼저 쓴다.'
+  ].join('\n');
+  let moodBusy = null;
+  const moodErr = {};
+  function cleanAnalysis(a) {
+    if (!a || typeof a !== 'object') return null;
+    const mood = clip(a.mood, 160);
+    if (!mood) return null;
+    return {
+      mood: mood,
+      points: (Array.isArray(a.points) ? a.points : []).map(x => ({ a: clip(x && (x.a || x.aspect), 10), n: clip(x && (x.n || x.note), 100) })).filter(x => x.a && x.n).slice(0, 6),
+      keys: (Array.isArray(a.keys || a.keywords) ? (a.keys || a.keywords) : []).map(x => clip(String(x), 16)).filter(Boolean).slice(0, 6),
+      next: (Array.isArray(a.next) ? a.next : []).map(x => clip(String(x), 40)).filter(Boolean).slice(0, 3),
+      at: Number(a.at) || 0, sig: Number(a.sig) || 0
+    };
+  }
+  function analysisInput(f) {
+    const refs = f.ids.map(byId).filter(Boolean).slice(0, 30);
+    const lines = refs.map(r => {
+      const w = state.why[r.id];
+      return '- ' + [r.title, r.category, (r.tags || []).slice(0, 5).join(','), w && w.t.length ? '참고: ' + w.t.map(whyName).join(',') : '',
+        w && w.e ? '기타: ' + w.e : '', state.notes[r.id] ? '메모: ' + clip(state.notes[r.id], 80) : ''].filter(Boolean).join(' | ');
+    });
+    const text = '폴더: ' + f.name + (f.note ? '\n방향 메모: ' + f.note : '') + '\n레퍼런스 ' + refs.length + '개:\n' + lines.join('\n');
+    return { text: text, sig: hash(text) };
+  }
+  const folderKey = f => (f && f.id) || '';
+  function moodReadHTML(f) {
+    const key = folderKey(f), a = key ? f.analysis : state.allAnalysis;
+    if (moodBusy === key) return '<div class="mood-read" aria-live="polite"><p class="mood-read__head">AI가 이 폴더의 무드를 읽고 있어요<span class="dots"><i></i><i></i><i></i></span></p><p class="mood-read__hint">무료 AI는 차례를 기다리느라 조금 걸릴 수 있어요.</p></div>';
+    const err = moodErr[key] ? '<p class="mood-read__err">' + esc(moodErr[key]) + '</p>' : '';
+    if (!a) return '<div class="mood-read mood-read--cta"><p class="mood-read__hint">AI가 담은 레퍼런스의 제목·분야와 고른 참고 포인트·메모를 읽고, 이 폴더의 무드와 방향을 정리해요. 이미지는 보지 않아요.</p>' +
+      '<button type="button" class="btn btn--ai btn--sm" data-mood-read="' + esc(key) + '">AI로 무드 읽기</button>' + err + '</div>';
+    const stale = a.sig !== analysisInput(f).sig;
+    return '<div class="mood-read"><p class="mood-read__head">AI가 읽은 무드' + (a.at ? ' <span>· ' + ymd(a.at) + '</span>' : '') + '</p>' +
+      '<p class="mood-read__mood">' + esc(a.mood) + '</p>' +
+      (a.points.length ? '<ul class="mood-read__points">' + a.points.map(x => '<li><b>' + esc(x.a) + '</b><span>' + esc(x.n) + '</span></li>').join('') + '</ul>' : '') +
+      (a.keys.length ? '<p class="mood-read__keys">' + a.keys.map(k => '<span>#' + esc(k) + '</span>').join('') + '</p>' : '') +
+      (a.next.length ? '<div class="mood-read__next"><span class="mood-read__label">다음에 찾아볼 레퍼런스</span>' + a.next.map(q => '<button type="button" data-next-search="' + esc(q) + '">' + esc(q) + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>').join('') + '</div>' : '') +
+      '<div class="mood-read__foot">' + (stale ? '<span>담은 레퍼런스나 참고 포인트가 바뀌었어요.</span>' : '<span></span>') +
+      '<button type="button" class="linkbtn" data-mood-read="' + esc(key) + '">' + (stale ? '다시 읽기' : '다시 읽기') + '</button></div>' + err + '</div>';
+  }
+  async function readMood(key) {
+    if (moodBusy !== null) return;
+    const p = key ? projectById(key) : null;
+    if (key && !p) return;
+    const f = p || { name: '모든 저장', note: '', ids: state.saved };
+    moodBusy = key; moodErr[key] = '';
+    renderProjects();
+    try {
+      if (!state.backend.available) await detectBackend();
+      if (chatMode() === 'none') { const e = new Error('offline'); e.offline = true; throw e; }
+      const inp = analysisInput(f);
+      const text = await callChat([{ role: 'system', content: MOOD_PROMPT }, { role: 'user', content: inp.text }]);
+      const j = parseJson(text) || {};
+      const a = cleanAnalysis({ mood: j.mood, points: j.points, keywords: j.keywords, next: j.next, at: Date.now(), sig: inp.sig });
+      if (!a) { const e = new Error('empty'); e.empty = true; throw e; }
+      if (p) p.analysis = a; else state.allAnalysis = a;
+      persist();
+    } catch (e) {
+      moodErr[key] = e && e.offline ? 'AI에 연결되지 않아 무드를 읽지 못했어요. 잠시 뒤 다시 눌러 주세요.' : describeError(e);
+    }
+    moodBusy = null;
+    if (state.view === 'saved') renderProjects();
   }
 
   /* ---------- 상세: 담을 프로젝트 + 레퍼런스 메모 ---------- */
@@ -1695,11 +1823,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       const on = p.ids.indexOf(r.id) !== -1;
       return '<button type="button" class="ptab ptab--sm' + (on ? ' is-active' : '') + '" data-keep-project="' + esc(p.id) + '" aria-pressed="' + on + '">' + FOLDER_SVG + '<span>' + esc(p.name) + '</span></button>';
     }).join('') + (newProjectAt === 'keep' ? newProjectForm('keep') : '<button type="button" class="ptab ptab--sm ptab--new" data-new-project="keep">' + PLUS_SVG + '새 프로젝트</button>');
+    const kw = $('#keepWhy');
+    if (!kw.contains(document.activeElement) || !kw.querySelector('.why__etc')) kw.innerHTML = whyChipsHTML(getWhy(r.id), keepEtcOpen);
     const note = $('#keepNote');
     if (document.activeElement !== note) note.value = state.notes[r.id] || '';
     $('#keepHint').textContent = !state.projects.length
       ? '프로젝트를 만들면 레퍼런스를 프로젝트별로 나눠 담을 수 있어요. 메모를 쓰면 내 파일집에 함께 저장돼요.'
       : isSaved(r.id) ? '메모는 이 브라우저의 내 파일집에 레퍼런스와 함께 저장돼요.' : '프로젝트를 고르거나 메모를 쓰면 내 파일집에 함께 저장돼요.';
+  }
+  let keepEtcOpen = false, whyTimer = 0;
+  // 상세에서 참고 포인트를 고르면 바로 남긴다. 저장 전 레퍼런스면 내 파일집에 함께 저장한다
+  function keepWhy(id, w) {
+    setWhy(id, w);
+    if ((w.t.length || w.e) && !isSaved(id)) { save(id, { quiet: true }); toast('참고 포인트와 함께 내 파일집에 저장했어요', 'success'); }
+    else persist();
   }
   let noteTimer = 0, pendingNote = null;
   function flushNote() {
@@ -1780,25 +1917,28 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   // 저장 버튼(카드·상세)·독에 놓기: 프로젝트가 있으면 담을 곳을 고르게 하고, 없으면 바로 저장(이미 저장돼 있으면 취소)한다
   function chooseSave(id, anchor) {
     if (!byId(id)) return;
-    if (state.projects.length) { openPicker(id, anchor); return; }
-    if (isSaved(id)) unsave(id); else save(id);
+    openPicker(id, anchor);          // 담을 곳과 함께 참고 포인트를 고른다
   }
 
   /* ---------- 담을 곳 고르기 ----------
    *  최근에 담은 프로젝트가 위로 온다. ✓는 이미 담긴 곳. 줄을 누르면 담기/빼기가 바뀌고 창이 닫힌다.
    *  아래에는 새 프로젝트 만들기(만들면서 담기), 저장된 레퍼런스면 '내 파일집에서 빼기'. */
-  const pick = { id: null, anchor: null, focus: null, adding: false };
+  const pick = { id: null, anchor: null, focus: null, adding: false, why: null, etcOpen: false };
   const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function pickerProjects() {
     return state.projects.map((p, i) => ({ p: p, i: i })).sort((a, b) => (b.p.used || 0) - (a.p.used || 0) || a.i - b.i).map(x => x.p);
   }
+  function renderPickWhy() { $('#pickerWhyBody').innerHTML = whyChipsHTML(pick.why, pick.etcOpen); }
+  // 고른 참고 포인트를 레퍼런스에 남긴다 (저장된 레퍼런스에만)
+  function commitPickWhy(id, w) { if (id && isSaved(id) && w) { setWhy(id, w); persist(); if (state.view === 'saved') { state.keepShown = state.shown; renderGrid(); } } }
   function renderPicker() {
     const id = pick.id, saved = isSaved(id);
+    renderPickWhy();
     $('#pickerList').innerHTML = pickerProjects().map(p => {
       const on = p.ids.indexOf(id) !== -1;
       return '<button type="button" class="picker__item' + (on ? ' is-on' : '') + '" data-pick="' + esc(p.id) + '" aria-pressed="' + on + '">' + FOLDER_SVG +
         '<span class="picker__name">' + esc(p.name) + '</span><span class="picker__n">' + p.ids.length + '</span><span class="picker__check">' + CHECK_SVG + '</span></button>';
-    }).join('') + (saved ? '' : '<button type="button" class="picker__item picker__item--plain" data-pick="">' + FOLDER_SVG.replace('<svg', '<svg style="opacity:.5"') + '<span class="picker__name">프로젝트 없이 저장</span></button>');
+    }).join('') + (saved ? '' : '<button type="button" class="picker__item picker__item--plain" data-pick="">' + FOLDER_SVG.replace('<svg', '<svg style="opacity:.5"') + '<span class="picker__name">' + (state.projects.length ? '프로젝트 없이 저장' : '내 파일집에 저장') + '</span></button>');
     $('#pickerFoot').innerHTML = (pick.adding ? newProjectForm('pick') : '<button type="button" class="picker__item" data-pick-new>' + PLUS_SVG + '<span class="picker__name">새 프로젝트 만들어 담기</span></button>') +
       (saved ? '<button type="button" class="picker__item picker__item--danger" data-pick-remove><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="picker__name">내 파일집에서 빼기</span></button>' : '');
   }
@@ -1817,6 +1957,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function openPicker(id, anchor) {
     if (pick.anchor) pick.anchor.classList.remove('is-picking');
     pick.id = id; pick.anchor = anchor; pick.adding = false;
+    pick.why = getWhy(id); pick.etcOpen = false;
     anchor.classList.add('is-picking');           // 창이 열려 있는 동안 버튼이 사라지지 않게
     pick.focus = document.activeElement;
     renderPicker();
@@ -1838,6 +1979,21 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function onPick(e) {
     const id = pick.id;
     if (!id) return;
+    const wb = e.target.closest('[data-why]');
+    if (wb) {
+      const t = wb.getAttribute('data-why'), i = pick.why.t.indexOf(t);
+      if (i === -1) pick.why.t.push(t); else pick.why.t.splice(i, 1);
+      renderPickWhy(); commitPickWhy(id, pick.why);
+      const again = $('#pickerWhyBody [data-why="' + t + '"]'); if (again) again.focus();
+      return;
+    }
+    if (e.target.closest('[data-why-etc]')) {
+      pick.etcOpen = !pick.etcOpen || !!pick.why.e;
+      renderPickWhy(); placePicker();
+      const f = $('#pickerWhyBody .why__etc'); if (f && !f.hidden) f.focus();
+      return;
+    }
+    const draft = { t: pick.why.t.slice(), e: pick.why.e };
     if (e.target.closest('[data-newproj-cancel]')) { pick.adding = false; renderPicker(); placePicker(); return; }
     if (e.target.closest('[data-pick-new]')) {
       pick.adding = true; renderPicker(); placePicker();
@@ -1849,9 +2005,10 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!b) return;
     const pid = b.getAttribute('data-pick');
     closePicker();
-    if (!pid) { save(id); return; }
+    if (!pid) { save(id); commitPickWhy(id, draft); return; }
     const p = projectById(pid);
     setInProject(p, id, !(p && p.ids.indexOf(id) !== -1));
+    commitPickWhy(id, draft);
   }
 
   /* ---------- 화면 전환 / 검색 / 카테고리 ---------- */
@@ -2010,6 +2167,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       });
     }
     newProjectAt = '';
+    keepEtcOpen = false;
     renderKeep();
     updateFileSaveButton();
     document.title = r.title + ' — M-ZIP';
@@ -2620,6 +2778,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         if (e.key === 'Escape' && e.target.closest('[data-newproj]')) { e.preventDefault(); e.stopPropagation(); closeNewProject(); }
       });
     });
+    // 요약 카드: AI로 무드 읽기 · 다음에 찾아볼 레퍼런스(누르면 그 문장으로 검색)
+    $('#projectSum').addEventListener('click', e => {
+      const m = e.target.closest('[data-mood-read]');
+      if (m) { readMood(m.getAttribute('data-mood-read')); return; }
+      const q = e.target.closest('[data-next-search]');
+      if (q) { goGrid(); setView('explore'); runSearch(q.getAttribute('data-next-search')); showResults(); }
+    });
     // 폴더 편집
     $('#folderForm').addEventListener('submit', saveFolderEdit);
     ['#folderHue', '#folderSat'].forEach(sel => $(sel).addEventListener('input', paintColorPick));
@@ -2632,19 +2797,49 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       noteTimer = setTimeout(flushNote, 600);
     });
     $('#keepNote').addEventListener('blur', flushNote);
+    $('#keepWhy').addEventListener('click', e => {
+      const id = state.openId;
+      if (!id) return;
+      const wb = e.target.closest('[data-why]');
+      if (wb) {
+        const w = getWhy(id), t = wb.getAttribute('data-why'), i = w.t.indexOf(t);
+        if (i === -1) w.t.push(t); else w.t.splice(i, 1);
+        keepWhy(id, w);
+        $('#keepWhy').innerHTML = whyChipsHTML(getWhy(id), keepEtcOpen);
+        const again = $('#keepWhy [data-why="' + t + '"]'); if (again) again.focus();
+        return;
+      }
+      if (e.target.closest('[data-why-etc]')) {
+        keepEtcOpen = !keepEtcOpen || !!getWhy(id).e;
+        $('#keepWhy').innerHTML = whyChipsHTML(getWhy(id), keepEtcOpen);
+        const f = $('#keepWhy .why__etc'); if (f && !f.hidden) f.focus();
+      }
+    });
+    $('#keepWhy').addEventListener('input', e => {
+      if (!e.target.classList.contains('why__etc') || !state.openId) return;
+      const id = state.openId, v = e.target.value;
+      clearTimeout(whyTimer);
+      whyTimer = setTimeout(() => { const w = getWhy(id); w.e = v; keepWhy(id, w); }, 500);
+    });
 
     // 상세 화면
     $('#pinBack').addEventListener('click', closeFile);
     $('#fileSave').addEventListener('click', e => { if (state.openId) chooseSave(state.openId, e.currentTarget); });
     // 담을 곳 고르기: 바깥을 누르면 닫고, 스크롤·창 크기가 바뀌면 버튼을 따라간다
     $('#picker').addEventListener('click', onPick);
+    $('#picker').addEventListener('input', e => {
+      if (!e.target.classList.contains('why__etc') || !pick.id) return;
+      pick.why.e = e.target.value;
+      if (isSaved(pick.id)) commitPickWhy(pick.id, pick.why);
+    });
     $('#picker').addEventListener('submit', e => {
       const f = e.target.closest('[data-newproj]');
       if (!f || !pick.id) return;
       e.preventDefault();
-      const id = pick.id, pr = createProject(f.querySelector('input').value);
+      const id = pick.id, pr = createProject(f.querySelector('input').value), draft = { t: pick.why.t.slice(), e: pick.why.e };
       closePicker();
       setInProject(pr, id, true);
+      commitPickWhy(id, draft);
       if (state.view === 'saved') renderProjects();
     });
     $('#picker').addEventListener('keydown', e => {

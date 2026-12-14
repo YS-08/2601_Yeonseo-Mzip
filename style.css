@@ -878,3 +878,56 @@ body[data-view="saved"] .folder-head .project__sum { padding: 18px 20px; border-
 #savedCount { background: var(--color-ink); color: var(--color-on-ink); }
 /* 내 파일집 화면에서는 오른쪽 아래 내 파일집 버튼이 필요 없다 */
 body[data-view="saved"] .dock { display: none; }
+
+/* ---------- 참고 포인트 ----------
+ * 분야(브랜딩·포스터…)는 ink 알약, 참고 포인트는 네모난 '꼬리표' 모양으로 구분한다.
+ * 고르기 칩: 흰 바탕 + 1px 점선 → 고르면 ink 실선 + ✓ 대신 굵은 글자. 기타는 직접 적는 칸이 열린다 */
+.why__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.why-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 0; border-radius: 6px; background: var(--color-bg); color: var(--color-text-muted); box-shadow: inset 0 0 0 1px var(--color-line-strong); font-size: 13px; font-weight: 600; transition: box-shadow .15s, color .15s, background .15s; }
+.why-chip:hover { color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-ink); }
+.why-chip.is-on { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; }
+.why-chip--etc { box-shadow: inset 0 0 0 1px var(--color-line-strong); border: 0; background-image: none; }
+.why-chip--etc.is-on { background: var(--color-bg); color: var(--color-text); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.why__etc { display: block; width: 100%; height: 36px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 13px; }
+.why__etc:focus { outline: none; box-shadow: inset 0 0 0 1px var(--color-ink); }
+.why__etc[hidden] { display: none; }
+/* 담을 곳 고르기 창: 맨 위에 참고 포인트 */
+.why--pick { padding: 2px 8px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--color-line); }
+.why--pick .picker__title { margin: 6px 0 8px; }
+.picker__title span, .keep__label span { margin-left: 4px; color: var(--color-text-muted); font-weight: 500; opacity: .8; }
+.picker { width: 300px; }
+/* 바인더 카드: 고른 참고 포인트 꼬리표 */
+.card__why { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.card__why i { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text); font-size: 11px; font-style: normal; font-weight: 600; }
+.card__why i.is-etc { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--color-line-strong); border-style: dashed; color: var(--color-text-muted); }
+/* 요약: 참고 포인트 막대 */
+.sum__groups dd.sum__why { flex-direction: column; align-items: stretch; gap: 4px; }
+.why-bar { display: grid !important; grid-template-columns: 64px minmax(40px, 160px) auto; align-items: center; gap: 10px; height: 24px !important; }
+.why-bar b { font-size: 13px; font-weight: 600; }
+.why-bar i { position: relative; display: block; height: 8px; border-radius: 4px; background: rgba(17, 17, 17, .07); overflow: hidden; }
+.why-bar s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--color-ink); text-decoration: none; }
+.why-bar em { color: var(--color-text-muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+.why-etc { display: inline-flex !important; align-self: flex-start; height: 24px !important; padding: 0 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-text-muted); font-size: 12px; }
+/* AI로 무드 읽기: AI가 만든 것이라 코발트(AI 색) */
+.mood-read { margin: 18px 0 0; padding: 16px 18px; border-radius: var(--radius); background: var(--color-ai-tint); }
+.mood-read--cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.mood-read__hint { flex: 1 1 260px; margin: 0; color: var(--color-text-muted); font-size: 13px; text-wrap: pretty; }
+.mood-read__head { margin: 0 0 6px; color: var(--color-ai); font-size: 13px; font-weight: 700; }
+.mood-read__head span { color: var(--color-text-muted); font-weight: 500; }
+.mood-read__mood { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; text-wrap: pretty; }
+.mood-read__points { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mood-read__points li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; font-size: 13px; line-height: 1.55; }
+.mood-read__points b { font-weight: 700; }
+.mood-read__keys { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; font-size: 13px; font-weight: 500; }
+.mood-read__next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(47, 91, 234, .16); }
+.mood-read__label { width: 100%; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.mood-read__next button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-pill); background: #fff; color: var(--color-text); font-size: 13px; font-weight: 500; transition: box-shadow .15s; }
+.mood-read__next button:hover { box-shadow: inset 0 0 0 1px var(--color-ai); }
+.mood-read__next svg { width: 14px; height: 14px; fill: none; stroke: var(--color-ai); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mood-read__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--color-warning); font-size: 12px; }
+.mood-read__err { width: 100%; margin: 8px 0 0; color: var(--color-error); font-size: 12px; }
+@media (max-width: 720px) {
+  .why-bar { grid-template-columns: 56px minmax(40px, 1fr) auto; }
+  .mood-read__points li { grid-template-columns: 52px minmax(0, 1fr); }
+  .picker { width: 288px; }
+}
