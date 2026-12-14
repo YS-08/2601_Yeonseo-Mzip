@@ -1158,7 +1158,8 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const on = isSaved(r.id);
     return { on: on, label: on ? '저장됨' : '저장', aria: r.title + (on ? ' 담을 곳 바꾸기' : ' 내 파일집에 저장') };
   }
-  const memoHTML = r => (state.view === 'saved' && state.notes[r.id] ? '<span class="card__memo">' + esc(state.notes[r.id]) + '</span>' : '');
+  // 레퍼런스 메모는 내 파일집 바인더 안의 카드에만 보인다 (탐색·추천·상세의 비슷한 작업 목록에는 보이지 않는다)
+  const memoHTML = (r, opts) => (opts && opts.memo && state.view === 'saved' && state.notes[r.id] ? '<span class="card__memo">' + esc(state.notes[r.id]) + '</span>' : '');
   const refHref = id => '#' + ROUTE_PREFIX + encodeURIComponent(id);
 
   const saveBtnHTML = r => {
@@ -1166,11 +1167,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     return '<button class="card__save' + (b.on ? ' is-saved' : '') + '" type="button" data-save-id="' + esc(r.id) + '" aria-pressed="' + b.on + '" aria-label="' + esc(b.aria) + '">' + b.label + '</button>';
   };
   // 사진 카드: 작가와 Unsplash를 각각 링크로 밝힌다 (Unsplash API 규칙). 카드 링크와 겹치지 않게 캡션 아래 따로 둔다
-  function photoCardHTML(r) {
+  function photoCardHTML(r, opts) {
     return '<article class="card card--photo" draggable="true" data-id="' + esc(r.id) + '">' +
       '<a class="card__open" href="' + refHref(r.id) + '" draggable="false">' +
         '<span class="card__img" data-fallback="Unsplash"' + (r.color ? ' style="background:' + esc(r.color) + '"' : '') + '><img src="' + esc(r.image) + '" alt="' + esc(r.title) + '" loading="lazy" draggable="false"></span>' +
-        '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span>' + memoHTML(r) + '</span>' +
+        '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span>' + memoHTML(r, opts) + '</span>' +
       '</a>' +
       '<p class="card__credit">' + (r.mood ? '<span class="card__mood">' + esc(r.mood) + '</span>' : '') +
         '<a href="' + esc(r.authorUrl) + '" target="_blank" rel="noopener">' + esc(r.author) + '</a> · <a href="' + esc(r.siteUrl) + '" target="_blank" rel="noopener">Unsplash</a></p>' +
@@ -1179,7 +1180,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   // 카드: 이미지 + 바깥 캡션. 누르면 전체 화면 상세(#ref-ID)로 이동한다.
   function cardHTML(r, opts) {
-    if (r.photo) return photoCardHTML(r);
+    if (r.photo) return photoCardHTML(r, opts);
     const reason = opts && opts.noReason ? '' : reasonFor(r);
     return '<article class="card" draggable="true" data-id="' + esc(r.id) + '">' +
       '<a class="card__open" href="' + refHref(r.id) + '" draggable="false">' +
@@ -1187,7 +1188,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         '<span class="card__cap"><span class="card__title">' + esc(r.title) + '</span>' +
         '<span class="card__meta"><span class="card__by">' + [r.author, r.platform].filter(Boolean).map(esc).join(' · ') + '</span>' +
         (r.likes ? '<span class="card__likes" aria-label="좋아요 ' + r.likes + '개"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>' + Number(r.likes).toLocaleString('ko-KR') + '</span>' : '') + '</span>' +
-        (reason ? '<span class="card__reason">' + esc(reason) + '</span>' : '') + memoHTML(r) + '</span>' +
+        (reason ? '<span class="card__reason">' + esc(reason) + '</span>' : '') + memoHTML(r, opts) + '</span>' +
       '</a>' +
       (r.ai ? '<span class="card__badge">AI 제안</span>' : r.pick ? '<span class="card__badge card__badge--pick" title="노트폴리오 에디터 추천 ' + esc(r.pick) + '">Pick · ' + esc(r.pick.slice(5)) + '</span>' : '') +
       saveBtnHTML(r) +
@@ -1340,11 +1341,18 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     };
     window.addEventListener('scroll', () => { if (!ticking && !reduceMotion()) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
   }
+  /* 내 파일집 표시: 개수 대신, 새로 담은 레퍼런스가 있을 때만 'N'을 띄운다. 내 파일집을 열면 사라진다 (이 기기에만 기억) */
+  const NEW_KEY = 'zip.new';
+  function markNew() { if (state.view !== 'saved') { try { localStorage.setItem(NEW_KEY, '1'); } catch (e) { /* 무시 */ } } }
+  function clearNew() { try { localStorage.removeItem(NEW_KEY); } catch (e) { /* 무시 */ } }
+  const hasNew = () => { try { return localStorage.getItem(NEW_KEY) === '1' && state.saved.length > 0; } catch (e) { return false; } };
   function renderCounts() {
-    $('#savedCount').textContent = state.saved.length;
-    $('#dockCount').textContent = state.saved.length;
+    const n = hasNew() ? 'N' : '';
+    $('#savedCount').textContent = n;
+    $('#dockCount').textContent = n;
+    $('#savedCount').setAttribute('aria-label', n ? '새로 담은 레퍼런스가 있어요' : '');
     $('#dockLabel').textContent = '내 파일집';
-    $('#dock').setAttribute('aria-label', '내 파일집 열기');
+    $('#dock').setAttribute('aria-label', '내 파일집 열기' + (n ? ' · 새로 담은 레퍼런스가 있어요' : ''));
   }
   function renderAiStatus() {
     const mode = chatMode();
@@ -1432,7 +1440,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.gridItems = items;
     state.shown = Math.min(items.length, Math.max(PAGE_SIZE, state.keepShown || 0));
     state.keepShown = 0;
-    $('#grid').innerHTML = items.slice(0, state.shown).map(r => cardHTML(r)).join('');
+    $('#grid').innerHTML = items.slice(0, state.shown).map(r => cardHTML(r, { memo: saving })).join('');
     $('#gridMore').hidden = state.shown >= items.length;
     $('#empty').hidden = items.length > 0;
     $('#grid').hidden = items.length === 0;
@@ -1730,7 +1738,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const p = opts && opts.project, was = isSaved(id);
     if (p && p.ids.indexOf(id) !== -1) { toast('이미 ' + qname(p) + '에 있어요'); return; }
     if (!p && was) { toast('이미 내 파일집에 있어요'); return; }
-    if (!was) { state.saved.unshift(id); state.lastSaved = Date.now(); }
+    if (!was) { state.saved.unshift(id); state.lastSaved = Date.now(); markNew(); }
     if (p) { p.ids.unshift(id); p.used = Date.now(); }
     afterSaveChange(id);
     if (!(opts && opts.quiet)) toast(p ? qname(p) + '에 담았어요' : '내 파일집에 저장했어요', 'success');
@@ -1748,10 +1756,15 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (!p) return;
     const has = p.ids.indexOf(id) !== -1;
     if (on === has) return;
-    if (on) { if (!isSaved(id)) { state.saved.unshift(id); state.lastSaved = Date.now(); trackPhotoUse(byId(id)); } p.ids.unshift(id); p.used = Date.now(); }
-    else p.ids = p.ids.filter(x => x !== id);
+    let gone = false;
+    if (on) { if (!isSaved(id)) { state.saved.unshift(id); state.lastSaved = Date.now(); markNew(); trackPhotoUse(byId(id)); } p.ids.unshift(id); p.used = Date.now(); }
+    else {
+      p.ids = p.ids.filter(x => x !== id);
+      // 전체 = 프로젝트에 담긴 것 + 어느 프로젝트에도 넣지 않은 것. 마지막으로 담겨 있던 프로젝트에서 빼면 전체에서도 빠진다
+      if (!state.projects.some(x => x.ids.indexOf(id) !== -1)) { state.saved = state.saved.filter(x => x !== id); gone = true; }
+    }
     afterSaveChange(id);
-    toast(on ? qname(p) + '에 담았어요' : qname(p) + '에서 뺐어요', on ? 'success' : '');
+    toast(on ? qname(p) + '에 담았어요' : qname(p) + '에서 뺐어요' + (gone ? ' · 내 파일집에서도 빠졌어요' : ''), on ? 'success' : '');
   }
   function afterSaveChange(id) {
     persist(); renderCounts(); syncSaveButtons(id);
@@ -1839,6 +1852,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* ---------- 화면 전환 / 검색 / 카테고리 ---------- */
   function setView(view) {
     state.view = view;
+    if (view === 'saved') { clearNew(); renderCounts(); }
     document.body.setAttribute('data-view', view);
     document.querySelectorAll('.tab').forEach(t => {
       const on = t.getAttribute('data-view') === view;
@@ -1883,7 +1897,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (state.openId || state.shown >= items.length) return;
     const next = items.slice(state.shown, state.shown + PAGE_SIZE);
     state.shown += next.length;
-    $('#grid').insertAdjacentHTML('beforeend', next.map(r => cardHTML(r)).join(''));
+    $('#grid').insertAdjacentHTML('beforeend', next.map(r => cardHTML(r, { memo: state.view === 'saved' })).join(''));
     $('#gridMore').hidden = state.shown >= items.length;
   }
 
