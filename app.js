@@ -1476,7 +1476,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function newProjectForm(where) {
     const sm = where === 'keep';
     return '<form class="newproj' + (sm ? ' newproj--sm' : '') + '" data-newproj="' + where + '"><input type="text" maxlength="30" placeholder="프로젝트 이름" aria-label="새 프로젝트 이름" autocomplete="off">' +
-      '<button class="btn btn--sm" type="submit">만들기</button><button class="btn btn--ghost btn--sm" type="button" data-newproj-cancel>취소</button></form>';
+      '<div class="newproj__btns"><button class="btn btn--sm" type="submit">만들기</button><button class="btn btn--ghost btn--sm" type="button" data-newproj-cancel>취소</button></div></form>';
   }
   function createProject(name) {
     const p = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: clip(name, 30) || '새 프로젝트 ' + (state.projects.length + 1), note: '', ids: [] };
@@ -1488,20 +1488,34 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     state.category = ALL; state.mood = '';
     persist(); renderCounts(); renderChips(); renderGrid();
   }
+  /* 폴더 선반: 칸마다 폴더 하나. 탭에는 순번(전체·01·02…), 앞판 라벨 홀더에는 이름과 개수, 폴더 위로 담긴 레퍼런스 썸네일 3장까지 */
+  function drawerHTML(id, tabText, name, ids, on) {
+    const papers = ids.map(byId).filter(r => r && r.image).slice(0, 3)
+      .map(r => '<span class="drawer__paper"><img src="' + esc(r.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false"></span>').join('');
+    return '<button type="button" class="drawer' + (on ? ' is-active' : '') + '" data-project="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + ' 폴더 열기 · 레퍼런스 ' + ids.length + '개">' +
+      '<span class="drawer__back"></span><span class="drawer__tab">' + esc(tabText) + '</span><span class="drawer__papers">' + papers + '</span>' +
+      '<span class="drawer__front"><span class="drawer__label"><strong>' + esc(name) + '</strong><small>레퍼런스 ' + ids.length + '개</small></span></span></button>';
+  }
   function renderProjects() {
     const list = $('#projectList');
-    const tab = (id, name, n, on) => '<button type="button" class="ptab' + (on ? ' is-active' : '') + '" data-project="' + esc(id) + '" aria-pressed="' + on + '">' +
-      FOLDER_SVG + '<span>' + esc(name) + '</span><span class="ptab__n">' + n + '</span></button>';
-    list.innerHTML = tab('', '모든 저장', state.saved.length, !state.active) +
-      state.projects.map(p => tab(p.id, p.name, p.ids.length, p.id === state.active)).join('') +
-      (newProjectAt === 'list' ? newProjectForm('list') : '<button type="button" class="ptab ptab--new" data-new-project="list">' + PLUS_SVG + '새 프로젝트</button>');
+    list.innerHTML = drawerHTML('', '전체', '모든 저장', state.saved, !state.active) +
+      state.projects.map((p, i) => drawerHTML(p.id, String(i + 1).padStart(2, '0'), p.name, p.ids, p.id === state.active)).join('') +
+      (newProjectAt === 'list' ? '<div class="drawer drawer--form">' + newProjectForm('list') + '</div>'
+        : '<button type="button" class="drawer drawer--new" data-new-project="list"><span>' + PLUS_SVG + '새 프로젝트</span></button>');
+    // 바인더 안쪽 라벨 홀더: 프로젝트면 이름 바꾸기·삭제·방향 메모·방향 요약, 모든 저장이면 이름과 개수만
     const p = activeProject();
-    $('#projectHead').hidden = !p;
+    const name = $('#projectName');
+    $('#projectHead').hidden = false;
+    name.readOnly = !p;
+    name.setAttribute('aria-label', p ? '프로젝트 이름 (눌러서 바꾸기)' : '모든 저장');
+    $('#projectKicker').textContent = p ? '프로젝트' : '전체';
+    if (document.activeElement !== name) name.value = p ? p.name : '모든 저장';
+    $('#projectCount').textContent = '레퍼런스 ' + (p ? p.ids.length : state.saved.length) + '개';
+    $('#projectDelete').hidden = !p;
+    $('#projectExtra').hidden = !p;
     if (!p) return;
-    const name = $('#projectName'), note = $('#projectNote');
-    if (document.activeElement !== name) name.value = p.name;
+    const note = $('#projectNote');
     if (document.activeElement !== note) note.value = p.note || '';
-    $('#projectCount').textContent = '레퍼런스 ' + p.ids.length + '개';
     resetDelete();
     $('#projectSum').innerHTML = projectSummary(p);
   }
@@ -2331,7 +2345,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function onImgError(e) {
     const img = e.target;
     if (!img || img.tagName !== 'IMG') return;
-    const box = img.closest('.card__img, .pin__media, .gallery__item, .viewer__stage, .addref__thumb');
+    const box = img.closest('.card__img, .pin__media, .gallery__item, .viewer__stage, .addref__thumb, .drawer__paper');
     if (!box) return;
     box.classList.add('is-broken');
     img.hidden = true;

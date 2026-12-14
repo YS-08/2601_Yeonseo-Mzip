@@ -7,7 +7,7 @@
   <meta name="description" content="디자인 레퍼런스를 찾고, 열어보고, 내 파일집에 담아두세요.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./style.css?v=20261214t">
+  <link rel="stylesheet" href="./style.css?v=20261214u">
   <!-- 처음 들어올 때 한 번만 로고 인트로를 보여 준다 (같은 탭에서 다시 열거나, 상세 주소로 바로 오거나, 움직임 줄이기를 켠 경우는 건너뜀) -->
   <script>try{if(!sessionStorage.getItem('zip.intro')&&!/^#ref-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('is-intro')}catch(e){}</script>
 </head>
@@ -16,7 +16,7 @@
     <div class="reveal__bg"></div>
     <div class="reveal__shift"><div class="reveal__logo"><span class="reveal__word"><span class="reveal__char">M</span><span class="reveal__char">-</span><span class="reveal__char">Z</span><span class="reveal__char">I</span><span class="reveal__char">P</span></span><span class="reveal__sub"><span class="reveal__sub-s">모두의 집</span><span class="reveal__sub-b">모두의 집</span></span></div></div>
   </div>
-  <script src="./intro.js?v=20261214t"></script>
+  <script src="./intro.js?v=20261214u"></script>
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" id="logo" href="./index.html" aria-label="M-ZIP 모두의 집, 첫 화면으로">M-ZIP<span>모두의 집</span></a>
@@ -54,51 +54,59 @@
     </section>
     <div class="browse-anchor" id="browse" aria-hidden="true"></div>
 
-    <!-- 내 파일집: 프로젝트(폴더)마다 레퍼런스를 나눠 담고, 프로젝트를 고르면 방향 메모와 방향 요약이 위에 열린다 -->
-    <section class="projects" id="projects" aria-labelledby="projectsTitle">
-      <h1 class="projects__title" id="projectsTitle">내 파일집</h1>
-      <p class="projects__sync" id="projectsSync" hidden></p>
-      <div class="projects__list" id="projectList" role="group" aria-label="프로젝트"></div>
-      <section class="project" id="projectHead" aria-label="프로젝트 정보" hidden>
-        <div class="project__top">
-          <input class="project__name" id="projectName" type="text" maxlength="30" aria-label="프로젝트 이름 (눌러서 바꾸기)" autocomplete="off">
-          <span class="project__count" id="projectCount"></span>
-          <button class="project__del" id="projectDelete" type="button">프로젝트 삭제</button>
-        </div>
-        <label class="project__label" for="projectNote">방향 메모</label>
-        <textarea class="memo" id="projectNote" rows="2" maxlength="300" placeholder="이 프로젝트를 어떤 방향으로 만들지 적어 보세요. 예) 따뜻한 종이 질감 위에 손글씨 레터링으로 친근하게"></textarea>
-        <div class="project__sum" id="projectSum"></div>
-      </section>
-    </section>
-
-    <section class="addref" aria-labelledby="addrefTitle">
-      <div class="addref__text">
-        <h2 class="addref__title" id="addrefTitle">링크로 레퍼런스 추가</h2>
-        <p>노트폴리오·Behance 작업 주소를 붙여 넣으면 제목·작가·라이선스·썸네일을 채워 저장해요.</p>
-      </div>
-      <form class="addref__form" id="addForm">
-        <input id="addInput" type="url" inputmode="url" placeholder="https://notefolio.net/작가/작업번호" aria-label="작업 주소" autocomplete="off" required>
+    <!-- 내 파일집 맨 위: 링크로 레퍼런스 추가 (스크롤해도 상단 바 아래에 붙어 있다) -->
+    <section class="addbar" aria-labelledby="addrefTitle">
+      <h2 class="addbar__title" id="addrefTitle">링크로 레퍼런스 추가</h2>
+      <form class="addbar__form" id="addForm">
+        <input id="addInput" type="url" inputmode="url" placeholder="노트폴리오·Behance 작업 주소" aria-label="작업 주소" autocomplete="off" required>
         <button class="btn btn--sm" type="submit">가져오기</button>
       </form>
     </section>
 
+    <!-- 내 파일집: 폴더 선반. '모든 저장'과 프로젝트가 칸마다 폴더로 꽂혀 있고, 고르면 아래 바인더가 그 폴더로 열린다 -->
+    <section class="projects" id="projects" aria-labelledby="projectsTitle">
+      <h1 class="projects__title" id="projectsTitle">내 파일집</h1>
+      <p class="projects__sync" id="projectsSync" hidden></p>
+      <div class="shelf" id="projectList" role="group" aria-label="폴더 선반"></div>
+    </section>
+
     <section class="ai-box" id="aiBox" aria-live="polite" hidden></section>
 
-    <section class="toolbar" aria-label="카테고리">
-      <div class="chips" id="chips"></div>
-      <div class="chips chips--moods" id="moods" aria-label="무드" hidden></div>
-      <span class="sr-only" id="resultCount" aria-live="polite"></span>
-    </section>
-    <p class="photo-note" id="photoNote" hidden>Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.</p>
+    <!-- 바인더: 탐색에서는 틀 없이 그대로(분류 칩 → 레퍼런스), 내 파일집에서는 위에 분류 인덱스 탭이 달린 열린 폴더가 된다 -->
+    <div class="binder" id="binder">
+      <section class="toolbar" aria-label="카테고리">
+        <div class="chips" id="chips"></div>
+        <div class="chips chips--moods" id="moods" aria-label="무드" hidden></div>
+        <span class="sr-only" id="resultCount" aria-live="polite"></span>
+      </section>
+      <div class="binder__body">
+        <section class="folder-head" id="projectHead" aria-label="폴더 정보" hidden>
+          <div class="label-holder">
+            <span class="label-holder__kicker" id="projectKicker">프로젝트</span>
+            <input class="label-holder__name" id="projectName" type="text" maxlength="30" aria-label="프로젝트 이름 (눌러서 바꾸기)" autocomplete="off">
+            <span class="label-holder__count" id="projectCount"></span>
+            <button class="label-holder__del" id="projectDelete" type="button">프로젝트 삭제</button>
+          </div>
+          <div class="folder-head__body" id="projectExtra">
+            <div class="folder-head__memo">
+              <label class="project__label" for="projectNote">방향 메모</label>
+              <textarea class="memo" id="projectNote" rows="3" maxlength="300" placeholder="이 프로젝트를 어떤 방향으로 만들지 적어 보세요. 예) 따뜻한 종이 질감 위에 손글씨 레터링으로 친근하게"></textarea>
+            </div>
+            <div class="project__sum" id="projectSum"></div>
+          </div>
+        </section>
+        <p class="photo-note" id="photoNote" hidden>Unsplash 사진으로 모은 색감·무드 레퍼런스예요. 완성된 작업과 따로 모아 두었고, 작업 상세에서는 색감이 비슷한 사진으로 이어져요. 사진마다 작가와 출처를 밝혀요.</p>
 
-    <section id="gridWrap">
-      <div class="grid" id="grid"></div>
-      <div class="grid-more" id="gridMore" hidden><button class="btn btn--ghost btn--sm" id="gridMoreBtn" type="button">레퍼런스 더 보기</button></div>
-      <div class="empty" id="empty" hidden>
-        <strong id="emptyTitle"></strong>
-        <span id="emptyDesc"></span>
+        <section id="gridWrap">
+          <div class="grid" id="grid"></div>
+          <div class="grid-more" id="gridMore" hidden><button class="btn btn--ghost btn--sm" id="gridMoreBtn" type="button">레퍼런스 더 보기</button></div>
+          <div class="empty" id="empty" hidden>
+            <strong id="emptyTitle"></strong>
+            <span id="emptyDesc"></span>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
 
     <section class="recommend" id="recommend" hidden>
       <h2 class="section-title">저장한 레퍼런스와 비슷한 무드</h2>
@@ -285,11 +293,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./refs-data.js?v=20261214t"></script>
+  <script src="./refs-data.js?v=20261214u"></script>
   <!-- 서버로 열면 서버가 매일 모은 최신 레퍼런스로 refs-data.js 를 덮어써요 (파일로 열면 빈 자리 표시 파일) -->
   <script src="./api/refs.js"></script>
-  <script src="./app.js?v=20261214t"></script>
+  <script src="./app.js?v=20261214u"></script>
   <!-- 계정(Google 로그인 · 내 파일집 동기화). 불러오지 못해도 앱은 그대로 동작한다 -->
-  <script type="module" src="./auth.js?v=20261214t"></script>
+  <script type="module" src="./auth.js?v=20261214u"></script>
 </body>
 </html>
