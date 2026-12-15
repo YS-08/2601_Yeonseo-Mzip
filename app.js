@@ -903,7 +903,14 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         await waitTurn(publicLast + PUBLIC_AI.gap - Date.now(), ctrl.signal);
         if (ctrl.signal.aborted) throw new DOMException('aborted', 'AbortError');   // 기다리다 그만두면 차례를 쓰지 않는다
         publicLast = Date.now();
-        res = await send();
+        let netErr = null;
+        try { res = await send(); } catch (e) { if (e && e.name === 'AbortError') throw e; netErr = e; }
+        if (netErr || res.status >= 500) {                      // 일시적인 서버 오류·연결 끊김: 잠깐 기다렸다가 한 번 더
+          planLoading(2500); await waitTurn(2500, ctrl.signal);
+          if (ctrl.signal.aborted) throw new DOMException('aborted', 'AbortError');
+          publicLast = Date.now();
+          res = await send();
+        }
         if (res.status === 402 || res.status === 429) {          // 한도: 알려 준 시간만큼 기다렸다가 한 번 더
           const t = await res.clone().text().catch(() => '');
           const m = /retry after (\d+)\s*s/i.exec(t);
@@ -917,7 +924,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       const data = await res.json();
       const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (!text) { const e = new Error('empty-content'); e.empty = true; throw e; }
+      setAiHealth('ok');
       return text;
+    } catch (e) {
+      if (!(e && e.name === 'AbortError')) setAiHealth(e && (e.status === 429 || e.status === 402) ? 'busy' : 'fail');
+      throw e;
     } finally { clearTimeout(timer); }
   }
 
@@ -1353,17 +1364,24 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#dockLabel').textContent = '내 파일집';
     $('#dock').setAttribute('aria-label', '내 파일집 열기' + (n ? ' · 새로 담은 레퍼런스가 있어요' : ''));
   }
+  /* 상단 AI 상태는 설정이 아니라 마지막 실제 응답으로 정한다.
+   *  아직 부르지 않았으면 '연결됨'(쓸 수 있는 상태), 마지막 요청이 실패했으면 '응답 불안정', 사람이 많아 밀렸으면 '사용량 많음' */
+  let aiHealth = '';
+  function setAiHealth(h) { aiHealth = h; renderAiStatus(); }
   function renderAiStatus() {
-    const mode = chatMode();
-    $('#settingsBtn').classList.toggle('is-on', mode !== 'none');
-    $('#settingsLabel').textContent = mode === 'server' ? 'AI 연결됨' : mode === 'public' ? 'AI 연결됨' : 'AI 연결 안 됨';
+    const mode = chatMode(), warn = mode !== 'none' && (aiHealth === 'fail' || aiHealth === 'busy');
+    $('#settingsBtn').classList.toggle('is-on', mode !== 'none' && !warn);
+    $('#settingsBtn').classList.toggle('is-warn', warn);
+    $('#settingsLabel').textContent = mode === 'none' ? 'AI 연결 안 됨' : aiHealth === 'fail' ? 'AI 응답 불안정' : aiHealth === 'busy' ? 'AI 사용량 많음' : 'AI 연결됨';
   }
   function renderSettingsMode() {
     const b = state.backend;
     // 사용자에게 보이는 안내: 지금 상태와, 검색 문장이 어디로 가는지만 짧게
     const line = t => '<span class="sentence">' + t + '</span>';
     let msg;
-    if (b.available && b.configured) msg = line('AI 검색을 쓸 수 있어요.');
+    if (chatMode() !== 'none' && aiHealth === 'fail') msg = line('방금 AI가 응답하지 않았어요.') + line('잠시 뒤 다시 검색하면 대부분 괜찮아져요.');
+    else if (chatMode() !== 'none' && aiHealth === 'busy') msg = line('지금 AI를 쓰는 사람이 많아요.') + line('잠시 뒤 다시 검색해 주세요.');
+    else if (b.available && b.configured) msg = line('AI 검색을 쓸 수 있어요.');
     else if (chatMode() === 'public') msg = line('AI 검색을 쓸 수 있어요.');
     else msg = line('지금은 AI에 연결되지 않아요.');
     $('#settingsMode').innerHTML = msg;

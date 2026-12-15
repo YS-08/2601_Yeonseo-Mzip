@@ -96,6 +96,7 @@ img { display: block; max-width: 100%; }
 .settings-btn:hover { background: var(--color-surface); color: var(--color-text); }
 .settings-btn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-line-strong); }
 .settings-btn.is-on .dot { background: var(--color-success); }
+.settings-btn.is-warn .dot { background: var(--color-warning); }
 
 /* ---------- 탐색 첫머리 (짧은 안내 + 예시 검색어) ---------- */
 /* ---------- 첫 화면 (hero) ----------
