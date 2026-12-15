@@ -38,7 +38,9 @@
   --radius: 8px;       /* 썸네일·버튼·입력창 */
   --radius-lg: 12px;   /* 큰 면 (AI 해석·대화상자·빈 상태) */
   --radius-pill: 999px; /* 칩·토스트·독 */
-  --topbar-h: 64px;
+  --bar-h: 64px;        /* 로고·탭·검색 줄 */
+  --backnav-h: 44px;    /* 그 위의 '메인 홈으로' 줄 */
+  --topbar-h: calc(var(--bar-h) + var(--backnav-h));   /* 위에 고정된 머리 전체 높이 */
   --maxw: 1200px;
   --maxw-wide: 1680px;
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -68,7 +70,8 @@ img { display: block; max-width: 100%; }
 
 /* ---------- 상단 바: 로고 · 탭 · 검색(항상 노출) · AI 상태 ---------- */
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--color-bg); border-bottom: 1px solid var(--color-line); }
-.topbar__inner { max-width: var(--maxw-wide); height: var(--topbar-h); margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 16px; }
+.backnav { display: flex; align-items: center; max-width: var(--maxw-wide); height: var(--backnav-h); margin: 0 auto; padding: 0 32px 0 14px; }   /* 화살표 끝이 아래 로고 왼쪽 끝과 맞게 */
+.topbar__inner { max-width: var(--maxw-wide); height: var(--bar-h); margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 16px; }
 .logo { flex: none; display: inline-flex; white-space: nowrap; align-items: baseline; gap: 5px; color: var(--color-text); text-decoration: none; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
 .logo span { font-size: 12px; font-weight: 600; color: var(--color-text-muted); letter-spacing: 0; }
 .tabs { flex: none; display: flex; gap: 2px; }
@@ -387,10 +390,11 @@ body.is-dragging .dock small { display: inline; }
 }
 @media (max-width: 720px) {
   /* 모바일 상단 바는 한 줄(56px). 상단 검색은 그 아래 줄에 겹쳐 나타난다(.is-docked) — 첫 화면에서는 줄 자체가 없다 */
-  :root { --topbar-h: 56px; --dock-h: 60px; }
+  :root { --bar-h: 56px; --dock-h: 60px; }
   .wrap { padding: 0 16px; }
   .wrap--wide { padding: 0 16px; }
-  .topbar__inner { height: var(--topbar-h); padding: 0 16px; gap: 8px; }
+  .topbar__inner { height: var(--bar-h); padding: 0 16px; gap: 8px; }
+  .backnav { padding: 0 16px 0 0; }
   .tabs { margin-left: auto; }
   .tab { height: 36px; padding: 0 10px; }
   .settings-btn { width: 36px; height: 36px; }
@@ -942,3 +946,11 @@ body[data-view="saved"] .dock { display: none; }
 .why--pick .why__err { margin-top: 8px; }
 .addref__why { margin: 0 0 20px; }
 .addref__why .keep__label { margin-top: 0; }
+
+/* 시연용 AI 키 입력 (주소에 ?setup 이 있을 때만) */
+.key-setup { margin: 0 0 16px; }
+.key-setup .project__label { margin-top: 0; }
+.key-setup__row { display: flex; gap: 8px; }
+.key-setup__row .fe__input { flex: 1; min-width: 0; height: 36px; font-size: 14px; font-weight: 500; }
+.key-setup__state { margin: 6px 0 0; color: var(--color-text-muted); font-size: 12px; }
+.key-setup__state:has(#keyState:empty) { display: none; }

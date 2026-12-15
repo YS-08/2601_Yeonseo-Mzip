@@ -870,8 +870,13 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
    *  none   : 공개 AI를 끈 경우(window.ZIP_PUBLIC_AI = false) */
   const PUBLIC_AI = window.ZIP_PUBLIC_AI === false ? null : { url: 'https://text.pollinations.ai/openai', model: 'openai', name: 'Pollinations 무료 AI', gap: 45000 };   // 무료 한도: 같은 인터넷 주소에서 45초에 한 번
   let publicLast = 0;
-  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : PUBLIC_AI ? 'public' : 'none');
-  const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : state.backend.model || 'server');
+  /* 시연용 AI 키: 서버 없이(GitHub Pages) 키가 필요한 Pollinations 주소를 쓸 때, 키를 코드에 넣지 않고
+   *  주소 끝에 ?setup 을 붙여 연 AI 연결 상태 창에서 입력한다. 키는 그 브라우저(localStorage)에만 남고 저장소에는 올라가지 않는다 */
+  const KEY_AI = { url: 'https://gen.pollinations.ai/v1/chat/completions', model: 'openai/gpt-4o-mini', name: 'Pollinations (키)' };
+  const AI_KEY_STORE = 'zip.aikey';
+  const aiKey = () => { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } };
+  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : aiKey() ? 'keyed' : PUBLIC_AI ? 'public' : 'none');
+  const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : chatMode() === 'keyed' ? KEY_AI.name : state.backend.model || 'server');
 
   // 사용자에게 보이는 오류 문구: 원인(서버·키·모델 등)은 말하지 않고, 할 수 있는 일만 알려 준다
   const CONTACT = 'd2519@e-mirim.hs.kr';
@@ -905,8 +910,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         publicLast = Date.now();
         let netErr = null;
         try { res = await send(); } catch (e) { if (e && e.name === 'AbortError') throw e; netErr = e; }
-        if (netErr || res.status >= 500) {                      // 일시적인 서버 오류·연결 끊김: 잠깐 기다렸다가 한 번 더
-          planLoading(2500); await waitTurn(2500, ctrl.signal);
+        if (netErr || res.status >= 500) {                      // 일시적인 서버 오류·연결 끊김: 잠깐(알려 준 시간이 있으면 그만큼, 20초까지) 기다렸다가 한 번 더
+          const t = netErr ? '' : await res.clone().text().catch(() => '');
+          const m = /retry after (\d+)\s*s/i.exec(t);
+          const wait = m && Number(m[1]) <= 20 ? Number(m[1]) * 1000 + 500 : 2500;
+          planLoading(wait); await waitTurn(wait, ctrl.signal);
           if (ctrl.signal.aborted) throw new DOMException('aborted', 'AbortError');
           publicLast = Date.now();
           res = await send();
@@ -917,6 +925,11 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
           const sec = m ? Number(m[1]) : 0;
           if (sec > 0 && sec <= 60) { planLoading(sec * 1000 + 500); await waitTurn(sec * 1000 + 500, ctrl.signal); publicLast = Date.now(); res = await send(); }
         }
+      } else if (chatMode() === 'keyed') {
+        const send = () => fetch(KEY_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiKey() },
+          body: JSON.stringify({ model: KEY_AI.model, messages: messages, response_format: { type: 'json_object' } }) });
+        res = await send();
+        if (res.status >= 500) { planLoading(2500); await waitTurn(2500, ctrl.signal); res = await send(); }
       } else {
         res = await fetch(API_BASE + '/api/chat', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: messages }) });
       }
@@ -956,7 +969,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
    *  예상 시간 = 무료 AI 차례까지 남은 시간(정확히 앎) + 평소 응답 시간(공개 AI 약 12초 · 서버 약 8초).
    *  예상 시간까지 90%로 감속하며 차오르고, 넘기면 97%까지 천천히 다가간다. 결과가 오면 100%를 채운 뒤 닫는다. 뒤로 가지는 않는다 */
   const load = { t0: 0, total: 12000, shown: 0, raf: 0 };
-  const workMs = () => (chatMode() === 'public' ? 12000 : chatMode() === 'server' ? 8000 : 1500);
+  const workMs = () => (chatMode() === 'public' ? 12000 : chatMode() === 'server' || chatMode() === 'keyed' ? 8000 : 1500);
   function planLoading(extraMs) {
     const spent = Date.now() - load.t0;
     load.total = Math.max(load.total, spent + (extraMs || 0) + workMs());
@@ -1280,7 +1293,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const make = () => new IntersectionObserver(entries => {
       entries.forEach(en => { heroSearchVisible = en.isIntersecting; });
       updateDock();
-    }, { rootMargin: '-' + (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'), 10) || 64) + 'px 0px 0px 0px' });
+    }, { rootMargin: '-' + (document.querySelector('.topbar').offsetHeight || 108) + 'px 0px 0px 0px' });
     let io = make();
     io.observe(form);
     window.addEventListener('resize', () => { io.disconnect(); io = make(); io.observe(form); fitHeroWords(); });
@@ -1382,7 +1395,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (chatMode() !== 'none' && aiHealth === 'fail') msg = line('방금 AI가 응답하지 않았어요.') + line('잠시 뒤 다시 검색하면 대부분 괜찮아져요.');
     else if (chatMode() !== 'none' && aiHealth === 'busy') msg = line('지금 AI를 쓰는 사람이 많아요.') + line('잠시 뒤 다시 검색해 주세요.');
     else if (b.available && b.configured) msg = line('AI 검색을 쓸 수 있어요.');
-    else if (chatMode() === 'public') msg = line('AI 검색을 쓸 수 있어요.');
+    else if (chatMode() === 'public' || chatMode() === 'keyed') msg = line('AI 검색을 쓸 수 있어요.');
     else msg = line('지금은 AI에 연결되지 않아요.');
     $('#settingsMode').innerHTML = msg;
   }
@@ -2231,7 +2244,14 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
   /* ---------- AI 설정 ---------- */
   let settingsFocus = null;
+  function renderKeySetup() {
+    const box = $('#keySetup');
+    box.hidden = !/[?&]setup\b/.test(location.search) && !aiKey();
+    $('#keyState').textContent = aiKey() ? '이 브라우저에 키가 저장돼 있어요.' : '';
+    $('#keyClear').hidden = !aiKey();
+  }
   function openSettings() {
+    renderKeySetup();
     settingsFocus = document.activeElement;
     setSettingsStatus('');
     renderSettingsMode();
@@ -2948,6 +2968,20 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     // AI 설정
     $('#settingsBtn').addEventListener('click', openSettings);
     $('#settings').addEventListener('click', e => { if (e.target.closest('[data-close-settings]')) closeSettings(); });
+    $('#keyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = $('#keyInput').value.trim();
+      if (!v) return;
+      try { localStorage.setItem(AI_KEY_STORE, v); } catch (err) { /* 저장할 수 없는 브라우저 */ }
+      $('#keyInput').value = '';
+      aiHealth = ''; renderKeySetup(); renderSettingsMode(); renderAiStatus();
+      setSettingsStatus('키를 저장했어요. 연결 다시 확인을 눌러 보세요.', 'ok');
+    });
+    $('#keyClear').addEventListener('click', () => {
+      try { localStorage.removeItem(AI_KEY_STORE); } catch (err) { /* 무시 */ }
+      aiHealth = ''; renderKeySetup(); renderSettingsMode(); renderAiStatus();
+      setSettingsStatus('이 브라우저에서 키를 지웠어요.');
+    });
     $('#apiTest').addEventListener('click', async () => {
       setSettingsStatus('연결을 확인하는 중이에요…');
       const r = await testConnection();
