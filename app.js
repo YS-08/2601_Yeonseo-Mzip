@@ -519,7 +519,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   const registry = {}; // AI가 만든 레퍼런스 보관
 
   const state = {
-    view: 'explore', query: '', category: ALL, mood: '', saved: [], openId: null, lastFocus: null,
+    view: 'explore', query: '', category: ALL, moods: [], moodOpen: false, saved: [], openId: null, lastFocus: null,
     aiResult: null, aiLoading: false, reasons: {},
     projects: [], notes: {}, why: {}, active: '',   // 내 파일집 프로젝트 · 레퍼런스 메모 · 지금 담는 프로젝트
     gridScroll: 0, navDepth: 0, baseTitle: document.title,
@@ -1241,9 +1241,38 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         ' <button type="button" class="linkbtn" data-clear-search>검색 지우고 모든 사진 보기</button>';
     } else note.textContent = PHOTO_NOTE;
     const pool = state.view === 'saved' ? state.saved.map(byId).filter(r => r && r.photo) : sp.list;
-    if (state.mood && !pool.some(p => p.mood === state.mood)) state.mood = '';
     const have = MOOD_NAMES.filter(m => pool.some(p => p.mood === m));
-    box.innerHTML = ['', ...have].map(m => '<button type="button" class="chip chip--sm' + (m === state.mood ? ' is-active' : '') + '" data-mood="' + esc(m) + '" aria-pressed="' + (m === state.mood) + '">' + esc(m || '모든 무드') + '</button>').join('');
+    state.moods = state.moods.filter(m => have.indexOf(m) !== -1);
+    renderMoodFilter(have);
+  }
+  /* 무드 필터: '사진·무드' 옆의 필터 버튼 하나. 누르면 작은 창이 열리고 그 안에서 무드 키워드를 고른다(여러 개 가능).
+   *  아무것도 고르지 않으면 전체, 고르면 그 무드의 사진만. 고른 것을 다시 누르면 빠지고, 다 빼면 다시 전체 */
+  const FILTER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+  const CHECK_MINI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function renderMoodFilter(have) {
+    const box = $('#moods'), n = state.moods.length;
+    const label = n ? '무드 필터 · ' + state.moods.join(', ') + ' 선택됨' : '무드 필터 · 전체';
+    box.innerHTML = '<button type="button" class="mood-filter' + (n ? ' is-on' : '') + (state.moodOpen ? ' is-open' : '') + '" data-mood-toggle aria-haspopup="true" aria-expanded="' + state.moodOpen + '" aria-label="' + esc(label) + '" title="무드로 거르기">' +
+      FILTER_SVG + (n ? '<span class="mood-filter__n">' + n + '</span>' : '') + '</button>' +
+      '<div class="mood-pop" role="group" aria-label="무드 키워드"' + (state.moodOpen ? '' : ' hidden') + '>' +
+        '<div class="mood-pop__head"><span>무드</span>' + (n ? '<button type="button" class="linkbtn" data-mood-clear>선택 해제</button>' : '<em>전체</em>') + '</div>' +
+        '<div class="mood-pop__list">' + have.map(m => { const on = state.moods.indexOf(m) !== -1;
+          return '<button type="button" class="mood-pop__item' + (on ? ' is-on' : '') + '" data-mood="' + esc(m) + '" aria-pressed="' + on + '"><span class="mood-pop__check">' + CHECK_MINI + '</span>' + esc(m) + '</button>'; }).join('') +
+        '</div></div>';
+  }
+  function toggleMood(m) {
+    if (MOOD_NAMES.indexOf(m) === -1) return;
+    const i = state.moods.indexOf(m);
+    if (i === -1) state.moods.push(m); else state.moods.splice(i, 1);
+    renderMoodChips(); renderGrid();
+    const again = document.querySelector('#moods [data-mood="' + m + '"]'); if (again) again.focus();
+  }
+  function setMoodOpen(open) {
+    if (state.moodOpen === open) return;
+    state.moodOpen = open;
+    renderMoodChips();
+    if (open) { const f = document.querySelector('#moods .mood-pop__item'); if (f) f.focus(); }
+    else { const b = document.querySelector('#moods [data-mood-toggle]'); if (b) b.focus({ preventScroll: true }); }
   }
   /* 첫 화면 배경의 예시 검색어 — 가운데(제목·검색)를 비우고 둘레에 흩어 둔다.
    *  [문장, 가로%, 세로%, 글자 크기, 보이는 화면('all' | 'wide': 넓은 화면에서만), 모바일 가로%, 모바일 세로%] */
@@ -1452,7 +1481,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
 
   function currentItems() {
     const ok = r => state.category === ALL || r.category === state.category;
-    const moodOk = r => !state.mood || r.mood === state.mood;
+    const moodOk = r => !state.moods.length || state.moods.indexOf(r.mood) !== -1;
     if (state.view === 'saved') return savedBase().map(byId).filter(Boolean).filter(ok).filter(moodOk);
     if (state.category === PHOTO_CAT) return photoPool().list.filter(moodOk);   // 사진·무드는 AI 검색 결과와 따로 본다
     if (state.aiResult) return state.aiResult.items.filter(ok);
@@ -1526,7 +1555,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   }
   function setActiveProject(id) {
     state.active = projectById(id) ? id : '';
-    state.category = ALL; state.mood = '';
+    state.category = ALL; state.moods = []; state.moodOpen = false;
     persist(); renderCounts(); renderChips(); renderGrid();
   }
   /* 폴더 색 — 밝기는 고정하고(OKLCH L), 색상(h 0–359)과 채도(s 0–100)를 사용자가 정한다. 밝기가 같아서 어떤 색이든 글자가 잘 읽힌다.
@@ -2070,7 +2099,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     setSearchText(q);
     const seq = ++searchSeq;
     state.category = state.category === PHOTO_CAT && state.view === 'explore' ? PHOTO_CAT : ALL;   // 사진·무드에서 검색하면 그 자리에서 결과를 본다
-    state.mood = '';
+    state.moods = []; state.moodOpen = false;
     renderChips();
     if (!q) { hideLoading(); if (chatCtrl) chatCtrl.abort(); state.aiResult = null; state.aiLoading = false; state.reasons = {}; renderGrid(); return; }
     state.aiLoading = true;
@@ -2087,8 +2116,17 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     closeLoading();
     addBehanceResults(result, seq);
   }
-  function setCategory(c) { state.category = c; state.mood = ''; renderChips(); renderGrid(); }
-  function setMood(m) { state.mood = MOOD_NAMES.indexOf(m) !== -1 ? m : ''; renderMoodChips(); renderGrid(); }
+  function setCategory(c) {
+    state.category = c; state.moods = []; state.moodOpen = false; renderChips(); renderGrid();
+    // 좁은 화면에서 칩 줄이 옆으로 넘겨져 있으면, 고른 칩이 다 보이도록 줄만 넘긴다 (화면은 움직이지 않게)
+    const box = $('#chips'), on = box.querySelector('.chip.is-active');
+    if (on && box.scrollWidth > box.clientWidth) {
+      const l = on.offsetLeft - box.offsetLeft, r = l + on.offsetWidth;
+      if (r > box.scrollLeft + box.clientWidth) box.scrollLeft = r - box.clientWidth + 8;
+      else if (l < box.scrollLeft) box.scrollLeft = Math.max(0, l - 8);
+    }
+  }
+  function setMood(m) { state.moods = MOOD_NAMES.indexOf(m) !== -1 ? [m] : []; state.moodOpen = false; renderMoodChips(); renderGrid(); }
 
   /* 그리드는 PAGE_SIZE 개씩 이어 붙인다 (많은 레퍼런스도 처음 화면은 가볍게) */
   const PAGE_SIZE = 36;
@@ -2927,9 +2965,14 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       setCategory(PHOTO_CAT);
     });
     $('#moods').addEventListener('click', e => {
+      if (e.target.closest('[data-mood-toggle]')) { setMoodOpen(!state.moodOpen); return; }
+      if (e.target.closest('[data-mood-clear]')) { state.moods = []; renderMoodChips(); renderGrid(); const b = document.querySelector('#moods .mood-pop__item'); if (b) b.focus(); return; }
       const m = e.target.closest('[data-mood]');
-      if (m) setMood(m.getAttribute('data-mood'));
+      if (m) toggleMood(m.getAttribute('data-mood'));
     });
+    // 무드 필터 창: 바깥을 누르거나 Esc로 닫는다
+    document.addEventListener('pointerdown', e => { if (state.moodOpen && !e.target.closest('#moods')) setMoodOpen(false); }, true);
+    $('#moods').addEventListener('keydown', e => { if (e.key === 'Escape' && state.moodOpen) { e.preventDefault(); e.stopPropagation(); setMoodOpen(false); } });
     window.addEventListener('hashchange', () => { if (!routeId()) state.navDepth = 0; route(); });
 
     // 작업 이미지 · 크게 보기

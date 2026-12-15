@@ -158,7 +158,7 @@ a.btn { text-decoration: none; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* 완성된 작업 분류와 '사진·무드' 사이의 얇은 구분선 */
 .chips__sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--color-line-strong); }
-.chips--moods { flex: 1 1 100%; }
+.chips--moods { position: relative; flex: none; }
 .chip--sm { height: 30px; padding: 0 12px; font-size: 12px; }
 .photo-note { margin: -4px 0 12px; color: var(--color-text-muted); font-size: 13px; }
 
@@ -436,7 +436,8 @@ body.is-dragging .dock small { display: inline; }
   .pin__gallery { padding: 40px 16px 0; }
   .pin__photos { padding: 40px 16px 0; }
   .grid--photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
-  .chips--moods { margin-right: -16px; }
+  .toolbar { flex-wrap: nowrap; }
+  #chips { flex: 1; min-width: 0; }
   .card--photo .card__mood { display: none; }   /* 좁은 화면에서는 작가·Unsplash 표기를 먼저 보이게 (무드는 위 칩으로 고른다) */
   .gallery { column-width: auto; column-count: 2; column-gap: 8px; }
   .gallery__item { margin-bottom: 8px; }
@@ -954,3 +955,31 @@ body[data-view="saved"] .dock { display: none; }
 .key-setup__row .fe__input { flex: 1; min-width: 0; height: 36px; font-size: 14px; font-weight: 500; }
 .key-setup__state { margin: 6px 0 0; color: var(--color-text-muted); font-size: 12px; }
 .key-setup__state:has(#keyState:empty) { display: none; }
+
+/* ---------- 무드 필터 ('사진·무드' 옆 필터 버튼 + 펼침 창) ----------
+ *  버튼은 칩과 같은 높이·선의 원. 무드를 고르면 ink 면 + 고른 개수. 창은 '담을 곳 고르기'와 같은 떠 있는 흰 면 */
+.mood-filter { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; height: 34px; padding: 0 9px; border: 0; border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow .15s, background .15s, color .15s; }
+.mood-filter:hover, .mood-filter.is-open { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.mood-filter svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mood-filter.is-on { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; padding: 0 11px 0 10px; }
+.mood-filter__n { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mood-pop { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: 248px; padding: 8px; border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: 0 0 0 1px var(--color-line), 0 4px 16px rgba(17, 17, 17, .08); animation: fade .15s ease both; }
+.mood-pop__head { display: flex; align-items: center; justify-content: space-between; margin: 4px 8px 6px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.mood-pop__head em { font-style: normal; font-weight: 500; }
+.mood-pop__head .linkbtn { margin: 0; font-size: 12px; }
+.mood-pop__list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.mood-pop__item { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text); font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; }
+.mood-pop__item:hover, .mood-pop__item:focus-visible { background: var(--color-surface); outline: none; }
+.mood-pop__check { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1.5px var(--color-line-strong); }
+.mood-pop__check svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.mood-pop__item.is-on { font-weight: 700; }
+.mood-pop__item.is-on .mood-pop__check { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; }
+.mood-pop__item.is-on .mood-pop__check svg { opacity: 1; }
+body[data-view="saved"] #moods { display: inline-block; }
+body[data-view="saved"] #moods[hidden] { display: none; }
+@media (max-width: 720px) {
+  /* 모바일: 칩 줄은 가로로 넘기고 필터 버튼은 줄 오른쪽 끝에 고정. 창은 버튼 오른쪽 끝에 맞춰 연다 */
+  .chips.chips--moods { flex: none; margin-right: 0; padding-right: 0; overflow: visible; }
+  .toolbar:has(#moods:not([hidden])) #chips { margin-right: 0; padding-right: 0; }
+  .mood-pop { left: auto; right: 0; }
+}
