@@ -1293,7 +1293,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     const make = () => new IntersectionObserver(entries => {
       entries.forEach(en => { heroSearchVisible = en.isIntersecting; });
       updateDock();
-    }, { rootMargin: '-' + (document.querySelector('.topbar').offsetHeight || 108) + 'px 0px 0px 0px' });
+    }, { rootMargin: '-' + (document.querySelector(".topbar").offsetHeight || 104) + 'px 0px 0px 0px' });
     let io = make();
     io.observe(form);
     window.addEventListener('resize', () => { io.disconnect(); io = make(); io.observe(form); fitHeroWords(); });

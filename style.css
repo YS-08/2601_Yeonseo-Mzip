@@ -38,7 +38,7 @@
   --radius: 8px;       /* 썸네일·버튼·입력창 */
   --radius-lg: 12px;   /* 큰 면 (AI 해석·대화상자·빈 상태) */
   --radius-pill: 999px; /* 칩·토스트·독 */
-  --bar-h: 64px;        /* 로고·탭·검색 줄 */
+  --bar-h: 60px;        /* 로고·탭·검색 줄 */
   --backnav-h: 44px;    /* 그 위의 '메인 홈으로' 줄 */
   --topbar-h: calc(var(--bar-h) + var(--backnav-h));   /* 위에 고정된 머리 전체 높이 */
   --maxw: 1200px;
@@ -154,7 +154,7 @@ a.btn { text-decoration: none; }
 .chip:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .chip.is-active { background: var(--color-ink); color: var(--color-on-ink); box-shadow: none; font-weight: 600; }
 
-.toolbar { position: sticky; top: var(--topbar-h); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; background: var(--color-bg); }
+.toolbar { position: sticky; top: var(--topbar-h); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; background: var(--color-bg); }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* 완성된 작업 분류와 '사진·무드' 사이의 얇은 구분선 */
 .chips__sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--color-line-strong); }
@@ -390,7 +390,7 @@ body.is-dragging .dock small { display: inline; }
 }
 @media (max-width: 720px) {
   /* 모바일 상단 바는 한 줄(56px). 상단 검색은 그 아래 줄에 겹쳐 나타난다(.is-docked) — 첫 화면에서는 줄 자체가 없다 */
-  :root { --bar-h: 56px; --dock-h: 60px; }
+  :root { --bar-h: 52px; --dock-h: 60px; }
   .wrap { padding: 0 16px; }
   .wrap--wide { padding: 0 16px; }
   .topbar__inner { height: var(--bar-h); padding: 0 16px; gap: 8px; }
@@ -408,7 +408,7 @@ body.is-dragging .dock small { display: inline; }
   .search--hero { height: 56px; padding: 4px 6px 4px 20px; }
   .search--hero input { height: 48px; font-size: 16px; }
   .search--hero .search__go { width: 44px; height: 44px; }
-  .toolbar { padding: 12px 0; }
+  .toolbar { padding: 10px 0; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; }
