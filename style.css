@@ -766,9 +766,9 @@ body[data-view="saved"] .addbar { position: sticky; top: var(--topbar-h); z-inde
 .drawer--new .drawer__back path, .drawer--form .drawer__back path { fill: none; stroke: var(--file-line); stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; transition: stroke .2s; }
 .drawer--new:hover .drawer__back path { stroke: var(--color-ink); }
 .drawer--form .drawer__back path { stroke: var(--color-ink); }
-.drawer--new .drawer__ghost { position: absolute; left: 0; right: 0; bottom: 0; height: 66%; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--file-kraft-ink); font-size: 14px; font-weight: 600; }
+.drawer--new .drawer__ghost { position: absolute; left: 0; right: 0; top: 11.5%; bottom: 0; line-height: 1; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--file-kraft-ink); font-size: 14px; font-weight: 600; }
 .drawer--new:hover .drawer__ghost { color: var(--color-text); }
-.drawer--new svg.drawer__plus { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.drawer--new svg.drawer__plus { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .drawer--new { cursor: pointer; }
 .drawer--form { cursor: default; }
 .drawer--form .newproj { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
@@ -983,3 +983,12 @@ body[data-view="saved"] #moods[hidden] { display: none; }
   .toolbar:has(#moods:not([hidden])) #chips { margin-right: 0; padding-right: 0; }
   .mood-pop { left: auto; right: 0; }
 }
+
+/* 폴더 호버: 누르면 열리는 동작(앞판이 앞으로 젖혀짐)을 살짝 미리 보여 준다. 빈 폴더도 반응한다. 이미 열린 폴더는 그대로 */
+@media (hover: hover) {
+  .drawer:not(.is-active):not(.drawer--new):not(.drawer--form):hover .drawer__front,
+  .drawer:not(.is-active):has(.drawer__open:focus-visible) .drawer__front { transform: perspective(560px) rotateX(-8deg); }
+  .drawer:not(.is-active):not(.drawer--new):not(.drawer--form):hover .drawer__edit { transform: translateY(2px); }
+  .drawer--new:hover .drawer__ghost svg { transform: rotate(90deg); }
+}
+.drawer--new .drawer__ghost svg { transition: transform .3s var(--ease); }
