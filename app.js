@@ -1224,13 +1224,12 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     $('#chips').innerHTML = CATEGORIES.map(chip).join('') + (CHIP_CATS.length > CATEGORIES.length ? '<span class="chips__sep" aria-hidden="true"></span>' + chip(PHOTO_CAT) : '');
     renderMoodChips();
   }
-  const PHOTO_NOTE = 'Unsplash 사진으로 모은 색감·무드 레퍼런스예요.';
   // 사진·무드 화면의 무드 칩 (사진 수가 많아 무드로 좁혀 본다)
   function renderMoodChips() {
     const box = $('#moods');
     const on = state.category === PHOTO_CAT;
     box.hidden = !on;
-    $('#photoNote').hidden = !(on && state.view === 'explore');
+    $('#photoNote').hidden = !(on && state.view === 'explore' && state.query);   // 검색했을 때만 (어떤 무드로 읽었는지) 보인다
     if (!on) return;
     const sp = photoPool();
     const note = $('#photoNote');
@@ -1239,7 +1238,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
         ? '검색에서 사진과 이을 무드를 찾지 못해 모든 사진을 보여 줘요.'
         : '검색을 ' + esc(sp.moods.slice(0, 4).join('·') || '검색어') + ' 무드로 읽고, 그 무드의 사진만 보여 줘요.') +
         ' <button type="button" class="linkbtn" data-clear-search>검색 지우고 모든 사진 보기</button>';
-    } else note.textContent = PHOTO_NOTE;
+    }
     const pool = state.view === 'saved' ? state.saved.map(byId).filter(r => r && r.photo) : sp.list;
     const have = MOOD_NAMES.filter(m => pool.some(p => p.mood === m));
     state.moods = state.moods.filter(m => have.indexOf(m) !== -1);
