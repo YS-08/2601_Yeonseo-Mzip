@@ -777,20 +777,24 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     if (/network-request-failed/.test(c)) return '인터넷에 연결되지 않아 로그인하지 못했어요.';
     return '로그인하지 못했어요. 계속되면 ' + CONTACT + '로 알려 주세요.';
   }
+  /* Google 창을 그냥 닫으면 Firebase가 '닫힘'을 늦게 알리거나 알리지 않을 때가 있다.
+   *  그래서 버튼을 잠그지 않고, 다시 누르면 새 창을 연다(이전 요청은 Firebase가 취소). 늦게 온 이전 요청의 결과는 무시한다 */
+  let signInSeq = 0;
   async function signIn() {
     if (!window.ZIP_AUTH) return;
-    const btn = $('#accountSignIn'), err = $('#accountError');
+    const seq = ++signInSeq, err = $('#accountError');
     err.textContent = ''; err.className = 'panel__status';
-    btn.disabled = true;
     sync.signingIn = true;
     try {
       await window.ZIP_AUTH.signIn();
+      if (seq !== signInSeq) return;
       closeAccount();
     } catch (e) {
+      if (seq !== signInSeq) return;
       sync.signingIn = false;
       const m = describeSignInError(e);
       err.textContent = m; err.className = 'panel__status' + (m ? ' is-error' : '');
-    } finally { btn.disabled = false; }
+    }
   }
   async function signOutNow() {
     if (!window.ZIP_AUTH) return;
