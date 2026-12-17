@@ -203,7 +203,8 @@
 - 링크로 추가한 작업은 사용자의 브라우저(내 파일집)에만 저장되고, 라이선스가 비어 있으면 기본 문구('별도 라이선스 표기 없음 · 저작권은 원작자에게 있음')를 쓴다.
 - 실제 서비스로 공개하기 전에는 각 플랫폼의 이용약관과 공식 API·제휴 조건을 확인한다.
 
-- 시연용 AI 키: 서버 없이 키가 필요한 AI를 쓸 때는 키를 코드·저장소에 넣지 않는다. 주소 끝에 `?setup`을 붙여 연 'AI 연결 상태' 창에서 입력해 그 브라우저(localStorage `zip.aikey`)에만 저장하고, 쓰고 나면 '지우기'로 지운다. 키가 있으면 `gen.pollinations.ai`(모델 openai/gpt-4o-mini)로 보낸다.
+- AI 연결 순서: M-ZIP 서버(키는 서버 .env) → 이 브라우저에 넣은 키(`?setup`) → **Firebase AI Logic**(Gemini, 키 없이 `auth.js`의 공개 Firebase 설정만으로, 콘솔에서 AI Logic을 켜야 동작, 켜지 않았으면 403을 받고 그 탭에서는 건너뜀) → 무료 Pollinations. GitHub Pages에서는 Firebase AI Logic이 기본이다.
+- 시연용 AI 키: 서버 없이 키가 필요한 AI를 쓸 때는 키를 코드·저장소에 넣지 않는다. 주소 끝에 `?setup`을 붙여 연 'AI 연결 상태' 창에서 입력해 그 브라우저(localStorage `zip.aikey`)에만 저장하고, 쓰고 나면 '지우기'로 지운다. Gemini 키(AIza…)면 Google Gemini API(`generativelanguage.googleapis.com`, 키로 볼 수 있는 모델 중 flash-lite → flash 순으로 자동 선택)로, Pollinations 키(sk_…)면 `gen.pollinations.ai`(모델 openai/gpt-4o-mini)로 보낸다.
 
 ## 7-2. 사진·무드 (Unsplash) 규칙
 - 사진은 Unsplash API가 준 주소를 그대로 쓴다(내려받거나 다시 올리지 않는다).

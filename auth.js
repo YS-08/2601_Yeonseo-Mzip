@@ -52,6 +52,29 @@ try {
     }
   };
 
+  /* AI — Firebase AI Logic(Gemini Developer API)로 Gemini를 부른다. Gemini 키는 코드에 없고, Firebase 프로젝트에서 AI Logic을 켜 두면
+   *  위의 공개 설정값만으로 동작한다. 처음 부를 때만 불러온다. 켜지 않았으면 403이 오고, app.js가 무료 AI로 넘어간다 */
+  let ai = null;
+  const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  window.ZIP_AI = {
+    async chat(messages) {
+      if (!ai) { const M = await import(SDK + 'firebase-ai.js'); ai = { M: M, inst: M.getAI(app, { backend: new M.GoogleAIBackend() }), model: 0 }; }
+      const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+      const contents = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+      for (;;) {
+        const model = ai.M.getGenerativeModel(ai.inst, { model: MODELS[ai.model], generationConfig: { responseMimeType: 'application/json' }, systemInstruction: sys || undefined });
+        try {
+          const r = await model.generateContent({ contents: contents });
+          return r.response.text();
+        } catch (e) {
+          const status = Number((/\[(\d{3})/.exec(String(e && e.message)) || [])[1]) || 0;
+          if (status === 404 && ai.model < MODELS.length - 1) { ai.model++; continue; }   // 그 모델 이름이 없으면 다음 후보로
+          const err = new Error(String(e && e.message || e)); err.status = status || 500; throw err;
+        }
+      }
+    }
+  };
+
   A.onAuthStateChanged(auth, u => {
     window.ZIP_AUTH.user = u ? { uid: u.uid, name: u.displayName || '', email: u.email || '', photo: u.photoURL || '' } : null;
     emit('zip:auth', window.ZIP_AUTH.user);

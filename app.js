@@ -877,10 +877,33 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   /* 시연용 AI 키: 서버 없이(GitHub Pages) 키가 필요한 Pollinations 주소를 쓸 때, 키를 코드에 넣지 않고
    *  주소 끝에 ?setup 을 붙여 연 AI 연결 상태 창에서 입력한다. 키는 그 브라우저(localStorage)에만 남고 저장소에는 올라가지 않는다 */
   const KEY_AI = { url: 'https://gen.pollinations.ai/v1/chat/completions', model: 'openai/gpt-4o-mini', name: 'Pollinations (키)' };
+  /* Gemini 키(AIza…)를 넣으면 Google Gemini API를 브라우저에서 바로 부른다. 모델은 키로 볼 수 있는 목록에서
+   *  가볍고 무료 한도가 넉넉한 것(flash-lite → flash, 미리보기·이미지·음성 제외)을 골라 이 탭에 기억한다 */
+  const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+  const isGeminiKey = k => /^AIza[\w-]{20,}$/.test(k || '');
+  async function geminiModel(signal) {
+    try { const m = sessionStorage.getItem('zip.gemini.model'); if (m) return m; } catch (e) { /* 무시 */ }
+    let pick = 'gemini-flash-lite-latest';
+    try {
+      const r = await fetch(GEMINI + '/models?pageSize=200', { headers: { 'x-goog-api-key': aiKey() }, signal: signal });
+      if (r.ok) {
+        const ids = (((await r.json()) || {}).models || []).filter(m => (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1)
+          .map(m => String(m.name || '').replace(/^models\//, '')).filter(id => /^gemini/.test(id) && !/image|tts|audio|live|embed|vision|robotics|computer|native|thinking|exp/i.test(id));
+        const ver = id => { const v = id.match(/(\d+(?:\.\d+)?)/); return v ? parseFloat(v[1]) : 0; };
+        const rank = id => (/flash-lite/.test(id) ? 60 : /flash/.test(id) ? 40 : 0) + (/preview/.test(id) ? -20 : 0) + (/latest/.test(id) ? 5 : 0);
+        const best = ids.filter(id => rank(id) > 0).sort((a, b) => rank(b) - rank(a) || ver(b) - ver(a))[0];
+        if (best) pick = best;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') throw e; }
+    try { sessionStorage.setItem('zip.gemini.model', pick); } catch (e) { /* 무시 */ }
+    return pick;
+  }
   const AI_KEY_STORE = 'zip.aikey';
   const aiKey = () => { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } };
-  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : aiKey() ? 'keyed' : PUBLIC_AI ? 'public' : 'none');
-  const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : chatMode() === 'keyed' ? KEY_AI.name : state.backend.model || 'server');
+  // Firebase AI Logic(auth.js의 ZIP_AI): 켜져 있으면 키 없이 Gemini를 쓴다. 켜지 않았다는 답(403 등)이 오면 이 탭에서는 끄고 무료 AI로
+  let firebaseAiOff = false;
+  const chatMode = () => (state.backend.available && state.backend.configured ? 'server' : aiKey() ? 'keyed' : (window.ZIP_AI && !firebaseAiOff) ? 'firebase' : PUBLIC_AI ? 'public' : 'none');
+  const modelInUse = () => (chatMode() === 'public' ? PUBLIC_AI.name : chatMode() === 'keyed' ? KEY_AI.name : chatMode() === 'firebase' ? 'Gemini (Firebase)' : state.backend.model || 'server');
 
   // 사용자에게 보이는 오류 문구: 원인(서버·키·모델 등)은 말하지 않고, 할 수 있는 일만 알려 준다
   const CONTACT = 'd2519@e-mirim.hs.kr';
@@ -904,6 +927,21 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
     chatCtrl = ctrl;                 // '기다리지 않고 바로 보기'로 멈출 수 있게
     // 무료 AI는 차례를 기다리는 시간(최대 약 1분 50초)을 더해 준다
     const timer = setTimeout(() => ctrl.abort(), (timeoutMs || AI_CONFIG.timeoutMs) + (chatMode() === 'public' ? 110000 : 0));
+    if (chatMode() === 'firebase') {
+      try {
+        const stop = new Promise((_, rej) => { const fail = () => { const e = new Error('aborted'); e.name = 'AbortError'; rej(e); }; if (ctrl.signal.aborted) fail(); else ctrl.signal.addEventListener('abort', fail); });   // 시간 초과·'기다리지 않고 보기'
+        const text = await Promise.race([window.ZIP_AI.chat(messages), stop]);
+        clearTimeout(timer);
+        if (!text) { const e = new Error('empty-content'); e.empty = true; throw e; }
+        setAiHealth('ok');
+        return text;
+      } catch (e) {
+        if (e && (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404)) { firebaseAiOff = true; clearTimeout(timer); return callChat(messages, timeoutMs); }   // AI Logic을 켜지 않음 → 무료 AI로
+        clearTimeout(timer);
+        if (!(e && e.name === 'AbortError')) setAiHealth(e && e.status === 429 ? 'busy' : 'fail');
+        throw e;
+      }
+    }
     try {
       let res;
       if (chatMode() === 'public') {
@@ -929,6 +967,17 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
           const sec = m ? Number(m[1]) : 0;
           if (sec > 0 && sec <= 60) { planLoading(sec * 1000 + 500); await waitTurn(sec * 1000 + 500, ctrl.signal); publicLast = Date.now(); res = await send(); }
         }
+      } else if (chatMode() === 'keyed' && isGeminiKey(aiKey())) {
+        const model = await geminiModel(ctrl.signal);
+        const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+        const body = { contents: messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          generationConfig: { responseMimeType: 'application/json' } };
+        if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+        const send = () => fetch(GEMINI + '/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: JSON.stringify(body) });
+        res = await send();
+        if (res.status >= 500) { planLoading(2500); await waitTurn(2500, ctrl.signal); res = await send(); }
+        if (res.status === 404) { try { sessionStorage.removeItem('zip.gemini.model'); } catch (e) { /* 다음에 다시 고른다 */ } }
       } else if (chatMode() === 'keyed') {
         const send = () => fetch(KEY_AI.url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiKey() },
           body: JSON.stringify({ model: KEY_AI.model, messages: messages, response_format: { type: 'json_object' } }) });
@@ -939,7 +988,9 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       }
       if (!res.ok) throw await httpError(res);
       const data = await res.json();
-      const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      const gem = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+      const text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+        (Array.isArray(gem) ? gem.map(x => x && x.text || '').join('') : '');
       if (!text) { const e = new Error('empty-content'); e.empty = true; throw e; }
       setAiHealth('ok');
       return text;
@@ -2288,7 +2339,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
   function renderKeySetup() {
     const box = $('#keySetup');
     box.hidden = !/[?&]setup\b/.test(location.search) && !aiKey();
-    $('#keyState').textContent = aiKey() ? '이 브라우저에 키가 저장돼 있어요.' : '';
+    $('#keyState').textContent = aiKey() ? (isGeminiKey(aiKey()) ? 'Gemini 키가' : 'Pollinations 키가') + ' 이 브라우저에 저장돼 있어요.' : '';
     $('#keyClear').hidden = !aiKey();
   }
   function openSettings() {
@@ -3018,7 +3069,7 @@ const CAT_MOODS = { '브랜딩': ['미니멀', '차분'], '포스터': ['대담�
       e.preventDefault();
       const v = $('#keyInput').value.trim();
       if (!v) return;
-      try { localStorage.setItem(AI_KEY_STORE, v); } catch (err) { /* 저장할 수 없는 브라우저 */ }
+      try { localStorage.setItem(AI_KEY_STORE, v); sessionStorage.removeItem('zip.gemini.model'); } catch (err) { /* 저장할 수 없는 브라우저 */ }
       $('#keyInput').value = '';
       aiHealth = ''; renderKeySetup(); renderSettingsMode(); renderAiStatus();
       setSettingsStatus('키를 저장했어요. 연결 다시 확인을 눌러 보세요.', 'ok');
